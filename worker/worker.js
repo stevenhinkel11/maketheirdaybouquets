@@ -40,6 +40,12 @@ const RULES = {
   closedDates: []                       // e.g. ["2026-12-25"]
 };
 
+// Coupon codes (cents). One use per email address. Optional: expires "YYYY-MM-DD" (last valid day, Pacific time).
+// To add or retire a coupon, edit this list. The QR code link is  https://maketheirdaybouquets.com/?coupon=CODE&src=coupon
+const COUPONS = {
+  "THANKYOU10": { label: "$10 off your order", amountOff: 1000 }
+};
+
 /* ---------- pure helpers (also unit-tested) ---------- */
 export function ptParts(now) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
@@ -59,6 +65,16 @@ export function dateProblem(ymd, now) {
 const clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
 const digits = v => String(v || "").replace(/\D/g, "");
 export function normalizePhone(v) { let d = digits(v); if (d.length === 11 && d[0] === "1") d = d.slice(1); return d.length === 10 ? "+1" + d : ""; }
+
+export function couponLookup(code, now = new Date()) {
+  const c = String(code || "").trim().toUpperCase();
+  const def = COUPONS[c];
+  if (!def) return { error: "That coupon code isn't valid." };
+  if (def.expires && ptParts(now).date > def.expires) return { error: "Sorry, that coupon has expired." };
+  return { code: c, def };
+}
+// Discount in cents, never taking the order below $1.
+export function couponDiscount(def, subtotal) { return Math.max(0, Math.min(def.amountOff, subtotal - 100)); }
 
 /** Validates the browser payload. Returns { error } or { order } (a cleaned, trusted object). */
 export function validateOrder(b, now = new Date()) {
@@ -84,7 +100,17 @@ export function validateOrder(b, now = new Date()) {
   const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
   const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number for you." };
 
+  let coupon = null;
+  const rawCoupon = clean(b.coupon, 40);
+  if (rawCoupon) {
+    const c = couponLookup(rawCoupon, now); if (c.error) return { error: c.error };
+    const sub = items.reduce((a, i) => a + PRODUCTS[i.id].price * i.qty, 0);
+    const off = couponDiscount(c.def, sub); if (off <= 0) return { error: "Add a little more to your cart to use this coupon." };
+    coupon = { code: c.code, amountOff: off };
+  }
+
   return { order: {
+    coupon,
     items, deliveryDate: clean(b.deliveryDate, 10),
     recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
     customer: { name: cname, email: cemail, phone: cphone },
@@ -173,6 +199,7 @@ export async function createPaymentLink(env, o) {
     buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email
   };
   for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
+  if (o.coupon) order.discounts = [{ uid: "coupon-" + o.coupon.code, name: "Coupon " + o.coupon.code, type: "FIXED_AMOUNT", amount_money: { amount: o.coupon.amountOff, currency: "USD" }, scope: "ORDER" }];
   if (useCatalog) order.pricing_options = { auto_apply_taxes: true };
   else {
     // Custom line items don't carry tax by themselves: attach the sales tax already set up in her Square account.
@@ -209,6 +236,14 @@ const prettyDate = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "") ? new Intl.DateT
 const shortDate = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "") ? new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(ymd + "T12:00:00Z")) : "";
 
 /** Builds the owner's new-order email from a Square order (+ optional payment). Pure, so it is unit-tested. */
+function couponLine(order) {
+  const d = (order.discounts || []).find(x => String(x.uid || "").startsWith("coupon-"));
+  const amt = (order.total_discount_money && order.total_discount_money.amount) || (d && d.applied_money && d.applied_money.amount) || 0;
+  return amt ? { name: (d && d.name) || "Coupon", amt } : null;
+}
+const couponRow = order => { const c = couponLine(order); return c ? `<tr><td style="padding:5px 0;color:#7a7468">${esc(c.name)}</td><td style="padding:5px 0;text-align:right;color:#7a7468">&minus;${usd(c.amt)}</td></tr>` : ""; };
+const couponText = order => { const c = couponLine(order); return c ? c.name + ": -" + usd(c.amt) : ""; };
+
 export function buildEmail(order, payment) {
   const m = order.metadata || {};
   const items = (order.line_items || []).map(li => ({ name: (li.name || "Item").replace(/ \(deliver [^)]*\)$/, ""), qty: li.quantity || "1", total: li.total_money && li.total_money.amount }));
@@ -240,6 +275,7 @@ ${h("Order")}
 <table style="border-collapse:collapse;width:100%">
 ${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
 ${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${couponRow(order)}
 ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
 <tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
 </table>
@@ -258,7 +294,7 @@ ${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#
     "DELIVER", "Date: " + prettyDate(m.delivery_date), "To: " + (m.recipient_name || ""), "Phone: " + (m.recipient_phone || ""), "Address: " + (m.address || ""),
     m.delivery_notes ? "Delivery notes: " + m.delivery_notes : "",
     m.gift_message || m.gift_from ? "\nCARD MESSAGE\n" + (m.gift_message || "") + (m.gift_from ? "\nFrom: " + m.gift_from : "") : "",
-    "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), couponText(order), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
     "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
     receipt ? "\nReceipt: " + receipt : ""].filter(l => l !== "").join("\n");
   return { subject, html, text };
@@ -291,6 +327,7 @@ ${m.gift_message || m.gift_from ? `<div style="font:600 12px Arial,sans-serif;le
 <table style="border-collapse:collapse;width:100%">
 ${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
 ${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${couponRow(order)}
 <tr><td style="padding:5px 0;color:#7a7468">Delivery</td><td style="padding:5px 0;text-align:right;color:#7a7468">Free</td></tr>
 ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
 <tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
@@ -303,7 +340,7 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
   const text = ["Thank you, " + first + "!", "", "Your order is confirmed and we're getting your flowers ready.", "",
     "DELIVERY", "Date: " + prettyDate(m.delivery_date), "To: " + (m.recipient_name || ""), "Address: " + (m.address || ""), m.delivery_notes ? "Delivery notes: " + m.delivery_notes : "",
     m.gift_message || m.gift_from ? "\nYOUR CARD MESSAGE\n" + (m.gift_message || "") + (m.gift_from ? "\nFrom: " + m.gift_from : "") : "",
-    "", "YOUR ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), "Delivery: Free", tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "YOUR ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), couponText(order), "Delivery: Free", tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
     "", "Square will send you a separate receipt. Need to change something? Just reply to this email.", "", "With love,", "Make Their Day Bouquets"].filter(l => l !== "").join("\n");
   return { subject, html, text };
 }
@@ -349,6 +386,10 @@ export async function handleWebhook(req, env) {
   const { ok, j } = await sqGet(env, "/v2/orders/" + encodeURIComponent(p.order_id));
   if (!ok || !j.order) { await release(); console.log("order fetch failed", JSON.stringify(j)); return new Response("order fetch failed", { status: 500 }); }
   if (!(j.order.metadata && j.order.metadata.delivery_date)) return new Response("not a website order", { status: 200 });
+  { // remember that this email address has used its coupon (one use per email)
+    const cp = (j.order.discounts || []).find(d => String(d.uid || "").startsWith("coupon-")), be = j.order.metadata.buyer_email;
+    if (cp && be && env.ORDERS_KV) await env.ORDERS_KV.put("coupon:" + String(cp.uid).slice(7) + ":" + be.toLowerCase(), "1");
+  }
   const { subject, html, text } = buildEmail(j.order, p);
   if (!env.RESEND_API_KEY || !env.NOTIFY_TO) { await release(); console.log("email not configured"); return new Response("email not configured", { status: 500 }); }
   // Square sends payment.updated several times per payment (and Cloudflare may run several instances at once), so every
@@ -386,9 +427,18 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const path = new URL(req.url).pathname;
     if (req.method === "POST" && path === "/webhook") return handleWebhook(req, env);
+    if (req.method === "POST" && path === "/coupon") {
+      let b; try { b = await req.json(); } catch (_) { return json({ valid: false, message: "Invalid request." }, 400, h); }
+      const c = couponLookup(b && b.code); if (c.error) return json({ valid: false, message: c.error }, 200, h);
+      const sub = Number(b.subtotal) || 0, off = sub > 0 ? couponDiscount(c.def, sub) : c.def.amountOff;
+      if (sub > 0 && off <= 0) return json({ valid: false, message: "Add a little more to your cart to use this coupon." }, 200, h);
+      return json({ valid: true, code: c.code, label: c.def.label, amountOff: off }, 200, h);
+    }
     if (req.method !== "POST" || path !== "/checkout") return json({ error: "Not found." }, 404, h);
     let body; try { body = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
     const v = validateOrder(body); if (v.error) return json({ error: v.error }, 400, h);
+    if (v.order.coupon && env.ORDERS_KV && await env.ORDERS_KV.get("coupon:" + v.order.coupon.code + ":" + v.order.customer.email.toLowerCase()))
+      return json({ error: "That coupon has already been used with this email address." }, 400, h);
     try { const { url, embedUrl } = await createPaymentLink(env, v.order); return json({ url, embedUrl }, 200, h); }
     catch (e) { return json({ error: "We couldn't start checkout right now. Please try again, or contact us.", detail: env.SQUARE_ENV === "sandbox" ? (e.detail || String(e.message || e)) : undefined }, 502, h); }
   }

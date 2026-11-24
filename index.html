@@ -362,7 +362,7 @@
   <div class="ft" id="mtd-ft"></div>
 </aside>
 
-<script src="js/shop.js?v=11"></script>
+<script src="js/shop.js?v=12"></script>
 <script>
   document.getElementById('yr').textContent=new Date().getFullYear();
   // Photo numbers: add ?numbers to the address to show a number on every photo
@@ -410,6 +410,7 @@
         </div>`; }).join('');
       ft.innerHTML = `
         <div class="total"><span>Subtotal</span><span>${money(Cart.subtotal())}</span></div>
+        ${MTD.Coupon.get() ? '<p class="note" style="color:var(--marigold-dk)">Your coupon will be applied at checkout.</p>' : ''}
         <p class="note">Local delivery is included. Sales tax is calculated at payment.</p>
         <a class="btn solid" href="checkout.html">Checkout</a>
         <button type="button" class="btn line" data-continue>Continue shopping</button>`;
@@ -422,6 +423,7 @@
       if ('continue' in t.dataset) close();
     });
     document.addEventListener('cart:change', render);
+    document.addEventListener('coupon:change', render);
     render();
     if (location.hash === '#cart') open();
   })();

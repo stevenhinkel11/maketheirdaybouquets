@@ -103,5 +103,39 @@
   }
   const zipCity = z => ZIPS[String(z || "").trim()] || "";
 
-  window.MTD = { CHECKOUT_API, PRODUCTS, ZIPS, RULES, Cart, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
+  // ---- Coupons: a QR code opens the site with ?coupon=CODE; the code is remembered and applied at checkout. ----
+  // The Worker is the only place that decides whether a code is valid and what it is worth.
+  const COUPON_API = CHECKOUT_API.replace(/\/checkout$/, "/coupon");
+  const CKEY = "mtd_coupon_v1";
+  const Coupon = {
+    get() { try { return localStorage.getItem(CKEY) || ""; } catch (_) { return ""; } },
+    set(c) { try { localStorage.setItem(CKEY, c); } catch (_) {} document.dispatchEvent(new CustomEvent("coupon:change")); },
+    clear() { try { localStorage.removeItem(CKEY); } catch (_) {} document.dispatchEvent(new CustomEvent("coupon:change")); }
+  };
+  async function checkCoupon(code, subtotalCents) {
+    try {
+      const r = await fetch(COUPON_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, subtotal: subtotalCents || 0 }) });
+      return await r.json();
+    } catch (_) { return { valid: false, message: "We couldn't check that code right now. Please try again." }; }
+  }
+  (function captureCouponFromLink() {
+    let code = "";
+    try { code = (new URLSearchParams(location.search).get("coupon") || "").trim().toUpperCase(); } catch (_) {}
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return;
+    checkCoupon(code).then(res => {
+      if (!res.valid) return;
+      Coupon.set(code);
+      const show = () => {
+        const t = document.createElement("div");
+        t.textContent = "Coupon applied: " + res.label + ". It'll be taken off at checkout.";
+        t.setAttribute("role", "status");
+        t.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:min(92vw,440px);background:#2b2a26;color:#fff;padding:13px 20px;border-radius:999px;font:500 14px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .5s";
+        document.body.appendChild(t);
+        setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 600); }, 7000);
+      };
+      if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+    });
+  })();
+
+  window.MTD = { CHECKOUT_API, PRODUCTS, ZIPS, RULES, Cart, Coupon, checkCoupon, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
 })();

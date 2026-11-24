@@ -1,4 +1,4 @@
-import { validateOrder, earliestDate, dateProblem, buildNote, normalizePhone, createPaymentLink, buildEmail, buildCustomerEmail } from './worker.js';
+import { couponLookup, couponDiscount, validateOrder, earliestDate, dateProblem, buildNote, normalizePhone, createPaymentLink, buildEmail, buildCustomerEmail } from './worker.js';
 if (typeof console === 'undefined') globalThis.console = { log() {} };
 const out = typeof print === 'function' ? print : console.log;
 let fail = 0;
@@ -139,5 +139,22 @@ let threw = false;
   try { await m.createPaymentLink(env, good); } catch (e) { threw = true; }
 }
 t('refuses to create order when no tax is configured', threw);
+// ---- coupons ----
+t('coupon lookup is case-insensitive', couponLookup(' thankyou10 ').code === 'THANKYOU10');
+t('unknown coupon rejected', !!couponLookup('NOPE').error);
+t('discount never takes order below $1', couponDiscount({ amountOff: 1000 }, 1050) === 950 && couponDiscount({ amountOff: 1000 }, 100) === 0 && couponDiscount({ amountOff: 1000 }, 5000) === 1000);
+{ const b = base('2026-11-14'); b.coupon = 'thankyou10'; const r = validateOrder(b, before); t('valid coupon accepted ($10 off)', !r.error && r.order.coupon.code === 'THANKYOU10' && r.order.coupon.amountOff === 1000); }
+{ const b = base('2026-11-14'); b.coupon = 'BOGUS'; t('invalid coupon blocks order', /isn't valid/.test(validateOrder(b, before).error)); }
+{ const r = validateOrder(base('2026-11-14'), before); t('no coupon means no discount', r.order.coupon === null); }
+{
+  const b = base('2026-11-14'); b.coupon = 'THANKYOU10';
+  calls.length = 0; await createPaymentLink(env, validateOrder(b, before).order);
+  const body = calls.find(c => c.url.includes('payment-links')).body;
+  const d = body.order.discounts && body.order.discounts[0];
+  t('square order carries the coupon as an order-level $10 discount', d && d.uid === 'coupon-THANKYOU10' && d.type === 'FIXED_AMOUNT' && d.amount_money.amount === 1000 && d.scope === 'ORDER');
+}
+{ const e = buildEmail({ id: 'X', line_items: [{ name: 'Autumn Jewel', quantity: '1', gross_sales_money: { amount: 5500 }, total_money: { amount: 4500 } }], discounts: [{ uid: 'coupon-THANKYOU10', name: 'Coupon THANKYOU10' }], total_discount_money: { amount: 1000 }, metadata: { delivery_date: '2026-11-14' }, total_money: { amount: 4500 } }, null);
+  t('owner email shows the coupon line', /Coupon THANKYOU10/.test(e.html) && /Coupon THANKYOU10: -\$10\.00/.test(e.text)); }
+
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

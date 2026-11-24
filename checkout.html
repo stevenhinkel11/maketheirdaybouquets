@@ -102,7 +102,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=11"></script>
+<script src="js/shop.js?v=12"></script>
 <script>
   const { Cart, money, find, ZIPS, zipCity, dateProblem, earliestDate, latestDate, CHECKOUT_API } = MTD;
   const $ = id => document.getElementById(id);
@@ -111,15 +111,35 @@
   const items = Cart.get();
   if (!items.length) { $('co').style.display = 'none'; $('empty').classList.add('show'); }
 
-  $('summary').innerHTML = `
+  let coupon = null; // { code, label, amountOff } once the Worker has confirmed it
+  const renderSummary = () => {
+    const sub = Cart.subtotal(), off = coupon ? coupon.amountOff : 0;
+    $('summary').innerHTML = `
     <h2>Your order</h2>
     ${items.map(i => { const p = find(i.id); return `<div class="row"><span>${p.name} × ${i.qty}</span><span>${money(p.price * i.qty)}</span></div>`; }).join('')}
     <hr>
-    <div class="row"><span>Subtotal</span><span>${money(Cart.subtotal())}</span></div>
+    <div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>
+    ${coupon ? `<div class="row"><span>Coupon ${coupon.code} <a href="#" id="coupon-remove" style="color:var(--marigold-dk);font-size:13px">remove</a></span><span>−${money(off)}</span></div>` : ''}
     <div class="row"><span>Delivery</span><span>Free</span></div>
     <div class="row"><span>Sales tax</span><span>Calculated at payment</span></div>
     <hr>
+    ${coupon ? '' : `<div class="field" style="margin:4px 0 10px"><label for="coupon-in" style="font-size:12px">Coupon code</label>
+      <div style="display:flex;gap:8px"><input type="text" id="coupon-in" autocomplete="off" autocapitalize="characters" placeholder="Enter code" style="flex:1"><button type="button" class="btn line" id="coupon-apply" style="padding:10px 18px">Apply</button></div>
+      <p class="hint" id="coupon-msg"></p></div>`}
     <p class="note"><a href="./#cart" style="color:var(--marigold-dk)">Edit cart</a></p>`;
+    const rm = $('coupon-remove'); if (rm) rm.onclick = e => { e.preventDefault(); MTD.Coupon.clear(); coupon = null; renderSummary(); };
+    const ap = $('coupon-apply'); if (ap) ap.onclick = () => applyCoupon($('coupon-in').value);
+    const ci = $('coupon-in'); if (ci) ci.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(ci.value); } });
+  };
+  async function applyCoupon(raw) {
+    const code = String(raw || '').trim().toUpperCase(); if (!code) return;
+    const msg = $('coupon-msg'); if (msg) { msg.className = 'hint'; msg.textContent = 'Checking…'; }
+    const res = await MTD.checkCoupon(code, Cart.subtotal());
+    if (res.valid) { coupon = { code: res.code, label: res.label, amountOff: res.amountOff }; MTD.Coupon.set(res.code); renderSummary(); }
+    else if (msg) { msg.className = 'bad-msg'; msg.textContent = res.message || "That coupon code isn't valid."; }
+  }
+  renderSummary();
+  { const saved = MTD.Coupon.get(); if (saved && items.length) applyCoupon(saved).then(() => { if (!coupon) MTD.Coupon.clear(); }); }
 
   const dateEl = $('date');
   dateEl.min = earliestDate(); dateEl.max = latestDate();
@@ -194,7 +214,8 @@
       deliveryDate: dateEl.value,
       recipient: { name: $('rname').value.trim(), phone: $('rphone').value.trim(), address1: $('addr1').value.trim(), address2: $('addr2').value.trim(), zip: zip5() },
       instructions: $('instr').value.trim(), giftMessage: $('msg').value.trim(), giftFrom: $('from').value.trim(),
-      customer: { name: $('cname').value.trim(), email: $('cemail').value.trim(), phone: $('cphone').value.trim() }
+      customer: { name: $('cname').value.trim(), email: $('cemail').value.trim(), phone: $('cphone').value.trim() },
+      coupon: coupon ? coupon.code : ''
     };
     try {
       const r = await fetch(CHECKOUT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
