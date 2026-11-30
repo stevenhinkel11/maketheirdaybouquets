@@ -50,7 +50,7 @@
     },
     {
       id: "tea-and-sympathy", name: "Tea and Sympathy", price: 10000,
-      description: "Includes a teapot or cup.", image: "assets/img/tea-and-sympathy.jpg", image800: "assets/img/800/tea-and-sympathy.jpg", alt: "Floral china teapot filled with lilac alstroemeria, purple tulips and cream roses"
+      description: "Includes a beautiful keepsake teapot.", image: "assets/img/tea-and-sympathy.jpg", image800: "assets/img/800/tea-and-sympathy.jpg", alt: "Floral china teapot filled with lilac alstroemeria, purple tulips and cream roses"
     }
   ];
 
