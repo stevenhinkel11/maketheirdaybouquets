@@ -110,12 +110,12 @@
     "eucalyptus-garland-frame-swag": {
       name: "Eucalyptus Garland and Frame Swag",
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
-      sizes: [{ id: "standard", label: "Standard", price: 15000 }]
+      sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
     "whimsical-garden-centerpiece": {
       name: "Whimsical Garden Centerpiece",
       description: "An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms.",
-      sizes: [{ id: "standard", label: "Standard", price: 12500 }]
+      sizes: [{ id: "standard", label: "Standard", price: 12500 }, { id: "large", label: "Large", price: 18500 }]
     }
   };
   // Events can be anywhere in Santa Cruz County (regular delivery excludes Watsonville and Freedom).

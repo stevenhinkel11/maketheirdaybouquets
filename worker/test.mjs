@@ -192,5 +192,12 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
   t('event email strips the event suffix from item names', !/\(event /.test(e.html) && /Whimsical Garden Centerpiece/.test(e.html));
   t('customer event email is branded and promises follow-up', /logo\.jpg/.test(c.html) && /confirm delivery and setup/.test(c.html) && /9 Beach Rd/.test(c.html));
 }
+
+// ---- event sizes ----
+{ const b = evBase(); b.size = 'large'; const r = validateEventOrder(b, before); t('centerpiece Large is $185', !r.error && r.order.unit === 18500 && r.order.sizeLabel === 'Large'); }
+{ const b = evBase(); b.item = 'eucalyptus-garland-frame-swag'; b.size = 'large'; const r = validateEventOrder(b, before); t('garland and swag Large is $300', !r.error && r.order.unit === 30000); }
+{ const b = evBase(); b.size = 'large'; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[0];
+  t('Large shows in the Square item name and charges the Large price', /^Whimsical Garden Centerpiece, Large \(event /.test(li.name) && li.base_price_money.amount === 18500); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

@@ -43,8 +43,8 @@ const RULES = {
 // ---- Event items: sold from the Events page through their own order form (/event-checkout). ----
 // Each item can have several sizes; every size carries its own price (cents). Keep in sync with js/shop.js.
 const EVENT_PRODUCTS = {
-  "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 } } },
-  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 } } }
+  "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
+  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } }
 };
 const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
 // Event locations: anywhere in Santa Cruz County (regular flower delivery excludes Watsonville and Freedom, events do not).
