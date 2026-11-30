@@ -94,7 +94,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=25"></script>
+<script src="js/shop.js?v=26"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -136,14 +136,17 @@
   function renderSummary() {
     if (!item) return;
     const s = item.sizes.find(x => x.id === $('size').value), n = qty();
+    const dep = (item.deposit || 0) * n, sub = s.price * n + dep;
     $('summary').innerHTML = `
       <h2>Your order</h2>
       <div class="row"><span>${item.name}${item.sizes.length > 1 ? ', ' + s.label : ''} × ${n}</span><span>${s.price ? money(s.price * n) : 'Price coming soon'}</span></div>
+      ${dep ? `<div class="row"><span>Refundable deposit</span><span>${money(dep)}</span></div>` : ''}
       <hr>
-      <div class="row"><span>Subtotal</span><span>${s.price ? money(s.price * n) : '—'}</span></div>
+      <div class="row"><span>Subtotal</span><span>${s.price ? money(sub) : '—'}</span></div>
       <div class="row"><span>Delivery &amp; setup</span><span>We'll confirm</span></div>
       <div class="row"><span>Sales tax</span><span>Calculated at payment</span></div>
       <hr>
+      ${dep ? `<p class="note">Includes a ${money(dep)} ${item.depositNote}.</p>` : ''}
       <p class="note">We'll contact you after your order to confirm delivery and setup details for your event.</p>
       <p class="note"><a href="events.html" style="color:var(--marigold-dk)">Back to events</a></p>`;
   }

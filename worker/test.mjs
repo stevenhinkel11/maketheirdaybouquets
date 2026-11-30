@@ -216,5 +216,22 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 { const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-13'; b.palette = 'Bright and Bold - coral and gold'; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
   const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[0]; t('bud vase order charges $195 and carries the color style', li.base_price_money.amount === 19500 && /PALETTE: Bright and Bold - coral and gold/.test(li.note)); }
 { const b = evBase(); b.eventDate = '2026-11-13'; t('other event items still need notice (same-day refused)', /days' notice/.test(validateEventOrder(b, before).error)); }
+
+// ---- High Tea refundable deposit ----
+{ const b = evBase(); b.item = 'high-tea'; b.qty = 1; const r = validateEventOrder(b, before); t('High Tea carries a $50 refundable deposit', !r.error && r.order.deposit === 5000 && /Refundable deposit/.test(r.order.depositLabel)); }
+{ const b = evBase(); b.item = 'high-tea'; b.qty = 1; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('deposit is a separate $50 line item', o.line_items.length === 2 && o.line_items[1].base_price_money.amount === 5000 && /^Refundable deposit/.test(o.line_items[1].name));
+  t('sales tax applies to the rental line only, not the deposit', o.taxes[0].scope === 'LINE_ITEM' && o.line_items[0].applied_taxes[0].tax_uid === 'sales-tax' && !o.line_items[1].applied_taxes);
+  t('rental line is still $285', o.line_items[0].base_price_money.amount === 28500); }
+{ const b = evBase(); calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('items without a deposit are unchanged (one line, order-level tax)', o.line_items.length === 1 && o.taxes[0].scope === 'ORDER'); }
+{ const ord = { id: 'EV2', line_items: [{ name: 'High Tea (event Wed, Nov 25 at 9 Beach Rd, Aptos)', quantity: '1', gross_sales_money: { amount: 28500 }, total_money: { amount: 31207 } }, { name: 'Refundable deposit for the teapots and cups', quantity: '1', gross_sales_money: { amount: 5000 }, total_money: { amount: 5000 } }],
+    metadata: { event_date: '2026-11-25', event_item: 'High Tea', event_address: '9 Beach Rd, Aptos, CA 95003', event_palette: 'sage', buyer_name: 'Jo Smith', buyer_email: 'jo@example.com' }, total_tax_money: { amount: 2707 }, total_money: { amount: 36207 } };
+  const e = buildEventEmail(ord, null), c = buildEventCustomerEmail(ord, null);
+  t('owner email flags the refundable deposit', /Includes a \$50\.00 refundable deposit/.test(e.html) && /refundable deposit/.test(e.text));
+  t('customer email says the deposit is refundable', /deposit is refundable/.test(c.html));
+  const plain = buildEventEmail({ ...ord, line_items: [ord.line_items[0]] }, null); t('no deposit note when there is no deposit', !/refundable deposit/.test(plain.html)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

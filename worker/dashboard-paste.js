@@ -50,7 +50,7 @@ const EVENT_PRODUCTS = {
   "bud-vase-party-package": { name: "Bud Vase Party Package", minDaysAhead: 0, sizes: { standard: { label: "Standard", price: 19500 } } },
   "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
   // A rental of one set, so only one can be ordered at a time.
-  "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 28500 } } }
+  "high-tea": { name: "High Tea", maxQty: 1, deposit: 5000, depositLabel: "Refundable deposit for the teapots and cups", sizes: { standard: { label: "Standard", price: 28500 } } }
 };
 const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
 // Event locations: anywhere in Santa Cruz County (regular flower delivery excludes Watsonville and Freedom, events do not).
@@ -285,7 +285,7 @@ function validateEventOrder(b, now = new Date()) {
   const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
   const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number." };
   return { order: {
-    kind: "event", item: b.item, itemName: prod.name, size: b.size, sizeLabel: size.label, unit: size.price, qty, eventDate: date,
+    kind: "event", item: b.item, itemName: prod.name, size: b.size, sizeLabel: size.label, unit: size.price, deposit: prod.deposit || 0, depositLabel: prod.depositLabel || "Refundable deposit", qty, eventDate: date,
     location: { address1, address2: clean(l.address2, 80), zip, city: COUNTY_ZIPS[zip] },
     palette, notes: clean(b.notes, 400), customer: { name: cname, email: cemail, phone: cphone }
   } };
@@ -303,11 +303,14 @@ async function createEventPaymentLink(env, o) {
       quantity: String(o.qty), base_price_money: { amount: o.unit, currency: "USD" }, note }],
     metadata: {}
   };
+  // A refundable deposit is its own line, and sales tax applies only to the rental line, not the deposit.
+  if (o.deposit > 0) order.line_items.push({ name: o.depositLabel.slice(0, 200), quantity: String(o.qty), base_price_money: { amount: o.deposit, currency: "USD" }, note: "REFUNDABLE DEPOSIT: refund when the items are returned" });
   const md = { event_date: o.eventDate, event_item: label, event_address: where, event_palette: o.palette, event_notes: o.notes,
     buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email };
   for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
   const taxId = await salesTaxId(env);
-  if (taxId) order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "ORDER" }];
+  if (taxId && o.deposit > 0) { order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "LINE_ITEM" }]; order.line_items[0].applied_taxes = [{ tax_uid: "sales-tax" }]; }
+  else if (taxId) order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "ORDER" }];
   else if (env.REQUIRE_TAX !== "false") { console.log("No sales tax found in Square"); const e = new Error("no-tax"); e.detail = "No sales tax found in this Square account."; throw e; }
   const linkBody = {
     idempotency_key: crypto.randomUUID(), order,
@@ -512,6 +515,7 @@ function buildEventEmail(order, payment) {
   const city = (m.event_address || "").split(",").slice(-2, -1)[0] ? (m.event_address.split(",").slice(-2, -1)[0] || "").trim() : "";
   const maps = m.event_address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.event_address) : "";
   const receipt = payment && payment.receipt_url;
+  const deposit = items.find(i => /^Refundable deposit/i.test(i.name));
   const subject = "New EVENT order · " + (m.event_item || "item") + " · event " + (shortDate(m.event_date) || "date?") + (city ? " · " + city : "") + (m.buyer_name ? " · " + m.buyer_name : "");
   const row = (k, v, raw) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#2b2a26">${raw ? v : esc(v)}</td></tr>` : "";
   const h = t => `<h2 style="font:600 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:26px 0 6px">${esc(t)}</h2>`;
@@ -533,6 +537,7 @@ ${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style
 ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
 <tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
 </table>
+${deposit ? `<p style="background:#fdf3e1;border-left:4px solid #d98a1f;padding:10px 12px;border-radius:4px;margin:10px 0 0"><strong>Includes a ${usd(deposit.total)} refundable deposit.</strong> Refund it in Square when the items are returned.</p>` : ""}
 ${h("Ordered by")}
 <table style="border-collapse:collapse;width:100%">
 ${row("Name", m.buyer_name)}
@@ -545,6 +550,7 @@ ${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#
   const text = ["NEW EVENT ORDER (paid through the website)", "Delivery and setup are not scheduled yet: contact the customer to confirm.", "",
     "EVENT", "Date: " + prettyDate(m.event_date), "Location: " + (m.event_address || ""), "Color palette: " + (m.event_palette || ""), m.event_notes ? "Notes: " + m.event_notes : "",
     "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    deposit ? "Includes a " + usd(deposit.total) + " refundable deposit. Refund it in Square when the items are returned." : "",
     "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
     receipt ? "\nReceipt: " + receipt : ""].filter(l => l !== "").join("\n");
   return { subject, html, text };
@@ -576,6 +582,7 @@ ${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style
 ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
 <tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
 </table>
+${items.some(i => /^Refundable deposit/i.test(i.name)) ? `<p style="margin:18px 0 0;color:#4a4740">Your deposit is refundable. We will be in touch about returning the items and refunding it.</p>` : ""}
 <p style="margin:24px 0 0;color:#4a4740">Square will send you a separate receipt for your payment. Need to change something? Just reply to this email and we'll help.</p>
 <p style="margin:18px 0 0;font:italic 20px Georgia,serif">With love,<br>Make Their Day Bouquets</p>
 </div>

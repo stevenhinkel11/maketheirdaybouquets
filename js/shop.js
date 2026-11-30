@@ -129,7 +129,7 @@
       sizes: [{ id: "standard", label: "Standard", price: 32500 }]
     },
     "high-tea": {
-      name: "High Tea", maxQty: 1,
+      name: "High Tea", maxQty: 1, deposit: 5000, depositNote: "refundable deposit for the teapots and cups",
       description: "Rent my collection! Two porcelain teapots and 6 teacups with saucers all filled to the brim with luscious flowers in your color palette.",
       sizes: [{ id: "standard", label: "Standard", price: 28500 }]
     },
