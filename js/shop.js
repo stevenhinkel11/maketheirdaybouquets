@@ -112,6 +112,12 @@
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
+    "bud-vase-party-package": {
+      name: "Bud Vase Party Package", minDaysAhead: 0,
+      colorChoices: ["Soft and Romantic", "Bright and Bold", "Designer's Choice"],
+      description: "32 bud vases, each filled with fresh seasonal blooms.",
+      sizes: [{ id: "standard", label: "Standard", price: 0 }]   // price 0 = "price coming soon", not orderable yet
+    },
     "white-rose-greenery-garland": {
       name: "White Rose & Mixed Greenery Garland",
       description: "A lush garland of fresh, textured greenery accented with classic white roses.",
@@ -135,7 +141,7 @@
   };
   // Events can be anywhere in Santa Cruz County (regular delivery excludes Watsonville and Freedom).
   const COUNTY_ZIPS = Object.assign({}, ZIPS, { "95019": "Freedom", "95076": "Watsonville", "95077": "Watsonville" });
-  function eventEarliest() { return addDays(ptNow().date, EVENT_RULES.minDaysAhead); }
+  function eventEarliest(days) { return addDays(ptNow().date, days == null ? EVENT_RULES.minDaysAhead : days); }
   function eventLatest() { return addDays(ptNow().date, EVENT_RULES.maxDaysAhead); }
 
   // ---- Coupons: a QR code opens the site with ?coupon=CODE; the code is remembered and applied at checkout. ----

@@ -209,5 +209,9 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 
 // ---- White Rose & Mixed Greenery Garland ----
 { const b = evBase(); b.item = 'white-rose-greenery-garland'; b.qty = 2; const r = validateEventOrder(b, before); t('White Rose garland is $300 each', !r.error && r.order.unit === 30000 && r.order.itemName === 'White Rose & Mixed Greenery Garland'); }
+
+// ---- Bud Vase Party Package (not orderable until it has a price; same-day allowed) ----
+{ const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-13'; t('bud vase package refuses orders while it has no price', /isn't available to order online yet/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.eventDate = '2026-11-13'; t('other event items still need notice (same-day refused)', /days' notice/.test(validateEventOrder(b, before).error)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

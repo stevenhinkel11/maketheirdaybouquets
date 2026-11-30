@@ -51,7 +51,7 @@
         <div class="field">
           <label for="edate">Event date <span class="req">*</span></label>
           <input type="date" id="edate" required>
-          <p class="hint">Event orders need at least 7 days' notice. Need it sooner? Email <a href="mailto:maketheirdaybouquets@gmail.com" style="color:var(--marigold-dk)">maketheirdaybouquets@gmail.com</a>.</p>
+          <p class="hint" id="date-hint">Event orders need at least 7 days' notice. Need it sooner? Email <a href="mailto:maketheirdaybouquets@gmail.com" style="color:var(--marigold-dk)">maketheirdaybouquets@gmail.com</a>.</p>
           <p class="bad-msg" id="date-msg"></p>
         </div>
         <div class="field"><label for="addr1">Event location (street address) <span class="req">*</span></label><input type="text" id="addr1" autocomplete="off" required></div>
@@ -61,7 +61,8 @@
           <div class="field"><label for="city">City</label><input type="text" id="city" readonly tabindex="-1" placeholder="Filled in from ZIP"></div>
         </div>
         <p id="zip-msg" class="hint">We serve events anywhere in Santa Cruz County. We'll confirm delivery and setup with you.</p>
-        <div class="field"><label for="palette">Color palette <span class="req">*</span></label><input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: blush, ivory and sage" required></div>
+        <div class="field" id="choices-field" style="display:none"><label>Color style <span class="req">*</span></label><div id="choices" style="display:grid;gap:8px"></div></div>
+        <div class="field"><label for="palette" id="palette-label">Color palette <span class="req">*</span></label><input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: blush, ivory and sage" required></div>
         <div class="field"><label for="notes">Anything else we should know? (optional)</label><textarea id="notes" maxlength="400" placeholder="Venue details, style ideas, favorite flowers…"></textarea></div>
       </fieldset>
 
@@ -93,7 +94,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=23"></script>
+<script src="js/shop.js?v=24"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -113,6 +114,22 @@
     if (item.maxQty === 1) { $('qty-field').style.display = 'none'; $('qty').value = 1; }
     if (item.sizes.length < 2 && item.maxQty === 1) $('order-fs').style.display = 'none';
   }
+  const minDays = (item && item.minDaysAhead != null) ? item.minDaysAhead : EVENT_RULES.minDaysAhead;
+  const unavailable = !!item && item.sizes.every(s => !s.price);
+  if (item && minDays === 0) $('date-hint').textContent = 'You can choose any date, including today.';
+  if (item && item.colorChoices) {
+    $('choices-field').style.display = '';
+    $('palette-label').innerHTML = 'More about your colors (optional)';
+    $('palette').required = false;
+    $('palette').placeholder = 'For example: blush, ivory and sage';
+    $('choices').innerHTML = item.colorChoices.map((c, i) => `<label class="same" style="margin:0"><input type="radio" name="cstyle" value="${c.replace(/"/g, '&quot;')}"${i === 0 ? '' : ''}> ${c}</label>`).join('');
+  }
+  if (unavailable) {
+    $('err').textContent = "This item isn't available to order online yet. Please contact us and we'll help.";
+    $('err').classList.add('show'); $('pay').disabled = true;
+  }
+  const chosenStyle = () => { const r = document.querySelector('input[name="cstyle"]:checked'); return r ? r.value : ''; };
+  const paletteValue = () => [chosenStyle(), v('palette')].filter(Boolean).join(' - ');
   const price = () => item.sizes.find(s => s.id === $('size').value).price;
   const qty = () => Math.max(1, Math.min((item && item.maxQty) || EVENT_RULES.maxQty, Math.floor(Number($('qty').value) || 1)));
 
@@ -121,9 +138,9 @@
     const s = item.sizes.find(x => x.id === $('size').value), n = qty();
     $('summary').innerHTML = `
       <h2>Your order</h2>
-      <div class="row"><span>${item.name}${item.sizes.length > 1 ? ', ' + s.label : ''} × ${n}</span><span>${money(s.price * n)}</span></div>
+      <div class="row"><span>${item.name}${item.sizes.length > 1 ? ', ' + s.label : ''} × ${n}</span><span>${s.price ? money(s.price * n) : 'Price coming soon'}</span></div>
       <hr>
-      <div class="row"><span>Subtotal</span><span>${money(s.price * n)}</span></div>
+      <div class="row"><span>Subtotal</span><span>${s.price ? money(s.price * n) : '—'}</span></div>
       <div class="row"><span>Delivery &amp; setup</span><span>We'll confirm</span></div>
       <div class="row"><span>Sales tax</span><span>Calculated at payment</span></div>
       <hr>
@@ -135,11 +152,11 @@
   renderSummary();
 
   const dateEl = $('edate');
-  dateEl.min = eventEarliest(); dateEl.max = eventLatest();
+  dateEl.min = eventEarliest(item ? minDays : undefined); dateEl.max = eventLatest();
   const dateProblem = () => {
     const v = dateEl.value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Please choose your event date.';
-    if (v < eventEarliest()) return 'Event orders need at least ' + EVENT_RULES.minDaysAhead + ' days\' notice. For an earlier date, please email maketheirdaybouquets@gmail.com.';
+    if (v < eventEarliest(minDays)) return minDays === 0 ? 'Please choose today or a later date.' : 'Event orders need at least ' + minDays + ' days\' notice. For an earlier date, please email maketheirdaybouquets@gmail.com.';
     if (v > eventLatest()) return 'Please choose a date within the next year.';
     return '';
   };
@@ -166,7 +183,8 @@
     if (!v('addr1')) out.push({ id: 'addr1', msg: 'Enter the event location.' });
     if (!zip5()) out.push({ id: 'zip', msg: 'Enter the event ZIP code.' });
     else if (!COUNTY_ZIPS[zip5()]) out.push({ id: 'zip', msg: 'Sorry, ' + zip5() + ' is outside Santa Cruz County. For events elsewhere, please email maketheirdaybouquets@gmail.com.' });
-    if (!v('palette')) out.push({ id: 'palette', msg: 'Tell us your color palette.' });
+    if (item && item.colorChoices) { if (!chosenStyle()) out.push({ id: 'choices', msg: 'Choose a color style.' }); }
+    else if (!v('palette')) out.push({ id: 'palette', msg: 'Tell us your color palette.' });
     if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
     if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
     if (v('cphone').replace(/\D/g, '').length < 10) out.push({ id: 'cphone', msg: 'Enter a valid phone number.' });
@@ -191,7 +209,7 @@
     const body = {
       item: itemId, size: $('size').value, qty: qty(), eventDate: dateEl.value,
       location: { address1: v('addr1'), address2: v('addr2'), zip: zip5() },
-      palette: v('palette'), notes: v('notes'),
+      palette: paletteValue(), notes: v('notes'),
       customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
     };
     try {

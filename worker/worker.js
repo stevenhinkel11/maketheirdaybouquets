@@ -46,6 +46,8 @@ const EVENT_PRODUCTS = {
   "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
   "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
   "white-rose-greenery-garland": { name: "White Rose & Mixed Greenery Garland", sizes: { standard: { label: "Standard", price: 30000 } } },
+  // Party package: any date from today on, delivery only. Price 0 = not orderable yet (shows "price coming soon" on the site).
+  "bud-vase-party-package": { name: "Bud Vase Party Package", minDaysAhead: 0, sizes: { standard: { label: "Standard", price: 0 } } },
   "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
   // A rental of one set, so only one can be ordered at a time.
   "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 28500 } } }
@@ -267,10 +269,12 @@ export function validateEventOrder(b, now = new Date()) {
   const qty = Math.floor(Number(b.qty));
   const maxQty = prod.maxQty || EVENT_RULES.maxQty;
   if (!(qty >= 1 && qty <= maxQty)) return { error: maxQty === 1 ? "This item can be ordered one at a time." : "Please choose a quantity between 1 and " + maxQty + "." };
+  if (!(size.price > 0)) return { error: "This item isn't available to order online yet. Please contact us." };
   const date = clean(b.eventDate, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date + "T12:00:00Z"))) return { error: "Please choose your event date." };
   const today = ptParts(now).date;
-  if (date < addDays(today, EVENT_RULES.minDaysAhead)) return { error: "Event orders need at least " + EVENT_RULES.minDaysAhead + " days' notice. For an earlier date, please email maketheirdaybouquets@gmail.com." };
+  const minDays = prod.minDaysAhead != null ? prod.minDaysAhead : EVENT_RULES.minDaysAhead;
+  if (date < addDays(today, minDays)) return { error: minDays === 0 ? "Please choose today or a later date." : "Event orders need at least " + minDays + " days' notice. For an earlier date, please email maketheirdaybouquets@gmail.com." };
   if (date > addDays(today, EVENT_RULES.maxDaysAhead)) return { error: "Please choose an event date within the next year." };
   const l = b.location || {}, c = b.customer || {};
   const zip = clean(l.zip, 10).slice(0, 5);
