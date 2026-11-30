@@ -219,7 +219,10 @@
   .events .gallery .item .pnote{max-width:30ch;margin:2px auto 0;font-size:13px;line-height:1.45}
   .events .gallery .item .pname{margin-top:14px}
   .events .gallery .item .pdesc{max-width:34ch;margin:6px auto 0;font-size:13.5px;line-height:1.55;color:var(--muted)}
-  .events .gallery .item .btn.small{margin:10px 0 18px}
+  .events .gallery .item .btn.small{margin:12px 0 0}
+  .events .gallery .item .custom-link{display:block;margin:10px 0 20px;font-size:13px;color:var(--marigold-dk);text-decoration:underline;text-underline-offset:3px}
+  .events .gallery .item .sizes{margin:12px 0 0}
+  .events .gallery .item .sizes select{font:inherit;font-size:14px;color:var(--ink);background:#fbf8f2;border:1.5px solid rgba(43,42,38,.22);border-radius:999px;padding:8px 14px;max-width:100%}
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -230,7 +233,7 @@
 <header id="top">
   <span class="meta">Santa Cruz County, CA</span>
   <a class="brand" href="index.html">Make Their Day Bouquets</a>
-  <span class="nav"><a class="navlink" href="index.html">Home</a><a class="navlink" href="subscriptions.html">Subscriptions</a><button type="button" class="cartlink" id="open-cart" hidden>Cart <span id="cart-n">0</span></button></span>
+  <span class="nav"><a class="navlink" href="index.html">Home</a><a class="navlink" href="subscriptions.html">Subscriptions</a></span>
 </header>
 
 <section class="events">
@@ -244,20 +247,24 @@
     <figure class="rv"><img data-n="2" src="assets/img/events-garland.jpg" srcset="assets/img/800/events-garland.jpg 720w, assets/img/events-garland.jpg 900w" sizes="(max-width:720px) 92vw, 30vw" width="900" height="1200" loading="lazy" alt="A greenery table garland with white roses laid down the center of a dusty-rose tablecloth"></figure>
     <figure class="rv"><img data-n="4" src="assets/img/events-teapot.jpg" srcset="assets/img/800/events-teapot.jpg 1000w, assets/img/events-teapot.jpg 1300w" sizes="(max-width:720px) 92vw, 30vw" width="1300" height="975" loading="lazy" alt="A floral china teapot filled with lilac alstroemeria, purple tulips, cream roses and blush spray roses"></figure>
     <figure class="rv"><img data-n="7" src="assets/img/events-vases.jpg" srcset="assets/img/800/events-vases.jpg 821w, assets/img/events-vases.jpg 1026w" sizes="(max-width:720px) 92vw, 30vw" width="1026" height="1200" loading="lazy" alt="Two tall silver vases of white hydrangea, calla lilies, lilac larkspur and trailing green amaranthus on a table outdoors"></figure>
-    <div class="item rv">
+    <div class="item rv" data-event-item="eucalyptus-garland-frame-swag">
       <figure><img data-n="3" src="assets/img/events-table.jpg" srcset="assets/img/800/events-table.jpg 800w, assets/img/1200/events-table.jpg 1200w, assets/img/events-table.jpg 1315w" sizes="(max-width:720px) 92vw, 30vw" width="1315" height="1197" loading="lazy" alt="A framed keepsake table dressed with eucalyptus garland, pink and cream roses and a peach satin cloth"></figure>
       <div class="pname">Eucalyptus Garland and Frame Swag</div>
       <div class="pnote">Eucalyptus garland and swag for photo frame with roses in your color palette</div>
       <div class="pprice">$150</div>
-      <button type="button" class="btn solid small" data-add="eucalyptus-garland-frame-swag">Order Now</button>
+      <div class="sizes"></div>
+      <a class="btn solid small" data-order href="event-order.html?item=eucalyptus-garland-frame-swag&amp;size=standard">Order Now</a>
+      <a class="custom-link" href="order.html?type=custom&amp;item=Eucalyptus%20Garland%20and%20Frame%20Swag">Want something custom? Contact me</a>
     </div>
-    <div class="item rv">
+    <div class="item rv" data-event-item="whimsical-garden-centerpiece">
       <figure><img data-n="6" src="assets/img/events-tablesetting.jpg" srcset="assets/img/800/events-tablesetting.jpg 1000w, assets/img/events-tablesetting.jpg 1300w" sizes="(max-width:720px) 92vw, 30vw" width="1300" height="1168" loading="lazy" alt="A centerpiece of white hydrangea, calla lilies, pink carnations and lilac stock in a glass bowl on a lavender tablecloth with an embroidered tulle runner"></figure>
       <div class="pname">Whimsical Garden Centerpiece</div>
       <div class="pdesc">An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms, accented with delicate, flowing greenery. Designed with natural movement and an intentionally unstructured silhouette.</div>
       <div class="pdesc">Customizable to complement your event&rsquo;s color palette.</div>
       <div class="pprice">Starting at $125 each</div>
-      <button type="button" class="btn solid small" data-add="whimsical-garden-centerpiece">Order Now</button>
+      <div class="sizes"></div>
+      <a class="btn solid small" data-order href="event-order.html?item=whimsical-garden-centerpiece&amp;size=standard">Order Now</a>
+      <a class="custom-link" href="order.html?type=custom&amp;item=Whimsical%20Garden%20Centerpiece">Want something custom? Contact me</a>
     </div>
   </div>
   <div class="cta rv"><a class="btn solid" href="order.html?type=custom">Plan Your Event</a></div>
@@ -268,14 +275,7 @@
   <span><a class="mail" href="mailto:maketheirdaybouquets@gmail.com">maketheirdaybouquets@gmail.com</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/maketheirdaybouquets/" target="_blank" rel="noopener">Instagram</a></span>
 </footer>
 
-<div class="mtd-scrim" id="mtd-scrim"></div>
-<aside class="mtd-drawer" id="mtd-drawer" aria-label="Shopping cart">
-  <div class="hd"><h2>Your Cart</h2><button type="button" id="mtd-close">Close ✕</button></div>
-  <div class="body" id="mtd-body"></div>
-  <div class="ft" id="mtd-ft"></div>
-</aside>
-
-<script src="js/shop.js?v=16"></script>
+<script src="js/shop.js?v=17"></script>
 <script>
   document.getElementById('yr').textContent=new Date().getFullYear();
   // Photo numbers: add ?numbers to the address to show a number on every photo
@@ -292,49 +292,18 @@
 
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
   document.querySelectorAll('.rv').forEach(el=>io.observe(el));
-  // Cart: "Order Now" adds the item and opens the cart, where people can keep shopping or check out
-  (function(){
-    const { Cart, money, find } = MTD;
-    const drawer = document.getElementById('mtd-drawer'), scrim = document.getElementById('mtd-scrim');
-    const openBtn = document.getElementById('open-cart');
-    const open = () => { drawer.classList.add('open'); scrim.classList.add('open'); };
-    const close = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); };
-    openBtn.onclick = open;
-    document.getElementById('mtd-close').onclick = close;
-    scrim.onclick = close;
-    addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-    function render() {
-      const items = Cart.get();
-      document.getElementById('cart-n').textContent = Cart.count();
-      openBtn.hidden = !items.length;
-      const body = document.getElementById('mtd-body'), ft = document.getElementById('mtd-ft');
-      if (!items.length) { body.innerHTML = '<p class="empty">Your cart is empty.</p>'; ft.innerHTML = '<button type="button" class="btn line" data-continue>Continue shopping</button>'; return; }
-      body.innerHTML = items.map(i => { const p = find(i.id); return `
-        <div class="li">
-          <div class="thumb"><img src="${p.image800}" alt=""></div>
-          <div><h3>${p.name}</h3><div class="note">${p.priceNote ? p.priceNote + ' ' : ''}${money(p.price)}${p.priceNote ? '' : ' each'}</div>
-            <div class="qty"><button type="button" data-dec="${p.id}" aria-label="Fewer">−</button><span>${i.qty}</span><button type="button" data-inc="${p.id}" aria-label="More">+</button></div></div>
-          <div>${money(p.price * i.qty)}</div>
-        </div>`; }).join('');
-      ft.innerHTML = `
-        <div class="total"><span>Subtotal</span><span>${money(Cart.subtotal())}</span></div>
-        ${MTD.Coupon.get() ? '<p class="note" style="color:var(--marigold-dk)">Your coupon will be applied at checkout.</p>' : ''}
-        <p class="note">Local delivery is included. Sales tax is calculated at payment.</p>
-        <a class="btn solid" href="checkout.html">Checkout</a>
-        <button type="button" class="btn line" data-continue>Continue shopping</button>`;
-    }
-    document.addEventListener('click', e => {
-      const t = e.target.closest('[data-add],[data-inc],[data-dec],[data-continue]'); if (!t) return;
-      if (t.dataset.add) { Cart.add(t.dataset.add); open(); }
-      if (t.dataset.inc) { const i = Cart.get().find(x => x.id === t.dataset.inc); Cart.setQty(t.dataset.inc, Math.min(10, i.qty + 1)); }
-      if (t.dataset.dec) { const i = Cart.get().find(x => x.id === t.dataset.dec); Cart.setQty(t.dataset.dec, i.qty - 1); }
-      if ('continue' in t.dataset) close();
-    });
-    document.addEventListener('cart:change', render);
-    document.addEventListener('coupon:change', render);
-    render();
-    if (location.hash === '#cart') open();
-  })();
+
+  // Event items: if an item has more than one size, show a size picker that updates the price and the Order Now link.
+  document.querySelectorAll('[data-event-item]').forEach(card => {
+    const id = card.dataset.eventItem, item = MTD.EVENT_ITEMS[id];
+    if (!item || item.sizes.length < 2) return;
+    const box = card.querySelector('.sizes'), price = card.querySelector('.pprice'), order = card.querySelector('[data-order]');
+    const money = c => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
+    box.innerHTML = '<select aria-label="Size for ' + item.name + '">' + item.sizes.map((s, i) => '<option value="' + s.id + '">' + s.label + ' - ' + money(s.price) + ' each</option>').join('') + '</select>';
+    const sel = box.querySelector('select');
+    const update = () => { const s = item.sizes.find(x => x.id === sel.value); price.textContent = money(s.price) + ' each'; order.href = 'event-order.html?item=' + id + '&size=' + s.id; };
+    sel.addEventListener('change', update);
+  });
 </script>
 </body>
 </html>

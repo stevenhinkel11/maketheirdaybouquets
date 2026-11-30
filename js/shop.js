@@ -49,14 +49,6 @@
       description: "Exact flowers vary by season.", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "Pink gerbera and yellow roses in a bowl"
     },
     {
-      id: "whimsical-garden-centerpiece", name: "Whimsical Garden Centerpiece", price: 12500, priceNote: "starting at",
-      description: "An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms.", image: "assets/img/events-tablesetting.jpg", image800: "assets/img/800/events-tablesetting.jpg", alt: "Whimsical garden centerpiece of white hydrangea, calla lilies, pink carnations and lilac stock"
-    },
-    {
-      id: "eucalyptus-garland-frame-swag", name: "Eucalyptus Garland and Frame Swag", price: 15000,
-      description: "Eucalyptus garland and swag for photo frame with roses in your color palette.", image: "assets/img/events-table.jpg", image800: "assets/img/800/events-table.jpg", alt: "Eucalyptus garland with roses and a framed keepsake swag on a peach satin cloth"
-    },
-    {
       id: "tea-and-sympathy", name: "Tea and Sympathy", price: 10000,
       description: "Includes a teapot or cup.", image: "assets/img/tea-and-sympathy.jpg", image800: "assets/img/800/tea-and-sympathy.jpg", alt: "Floral china teapot filled with lilac alstroemeria, purple tulips and cream roses"
     }
@@ -111,6 +103,26 @@
   }
   const zipCity = z => ZIPS[String(z || "").trim()] || "";
 
+  // ---- Event items (sold from events.html through event-order.html). Prices here are for display; the Worker decides the real price. ----
+  const EVENT_API = CHECKOUT_API.replace(/\/checkout$/, "/event-checkout");
+  const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
+  const EVENT_ITEMS = {
+    "eucalyptus-garland-frame-swag": {
+      name: "Eucalyptus Garland and Frame Swag",
+      description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
+      sizes: [{ id: "standard", label: "Standard", price: 15000 }]
+    },
+    "whimsical-garden-centerpiece": {
+      name: "Whimsical Garden Centerpiece",
+      description: "An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms.",
+      sizes: [{ id: "standard", label: "Standard", price: 12500 }]
+    }
+  };
+  // Events can be anywhere in Santa Cruz County (regular delivery excludes Watsonville and Freedom).
+  const COUNTY_ZIPS = Object.assign({}, ZIPS, { "95019": "Freedom", "95076": "Watsonville", "95077": "Watsonville" });
+  function eventEarliest() { return addDays(ptNow().date, EVENT_RULES.minDaysAhead); }
+  function eventLatest() { return addDays(ptNow().date, EVENT_RULES.maxDaysAhead); }
+
   // ---- Coupons: a QR code opens the site with ?coupon=CODE; the code is remembered and applied at checkout. ----
   // The Worker is the only place that decides whether a code is valid and what it is worth.
   const COUPON_API = CHECKOUT_API.replace(/\/checkout$/, "/coupon");
@@ -145,5 +157,5 @@
     });
   })();
 
-  window.MTD = { CHECKOUT_API, PRODUCTS, ZIPS, RULES, Cart, Coupon, checkCoupon, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
+  window.MTD = { CHECKOUT_API, EVENT_API, EVENT_ITEMS, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, PRODUCTS, ZIPS, RULES, Cart, Coupon, checkCoupon, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
 })();

@@ -131,6 +131,7 @@
   const EMAIL = "maketheirdaybouquets@gmail.com";
 
   document.getElementById('yr').textContent = new Date().getFullYear();
+  { const about = new URLSearchParams(location.search).get('item'); if (about) { const d = document.getElementById('details'); if (d && !d.value) d.value = "I'm interested in: " + about.slice(0, 120) + "\n\n"; } }
   if (['custom', 'pumpkin'].includes(new URLSearchParams(location.search).get('type'))) {
     document.querySelector('input[value="' + (new URLSearchParams(location.search).get('type') === 'pumpkin' ? 'Pumpkin arrangement' : 'Custom order') + '"]').checked = true;
     document.querySelector('h1').textContent = 'Custom Orders';

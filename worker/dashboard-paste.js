@@ -22,9 +22,7 @@ const PRODUCTS = {
   "lavender-love-hand-wrapped": { name: "Lavender Love, Hand Wrapped", price: 7500 },
   "rustic-romance": { name: "Rustic Romance", price: 5500 },
   "golden-hour-vase": { name: "Golden Hour, Vase", price: 10000 },
-  "tea-and-sympathy": { name: "Tea and Sympathy", price: 10000 },
-  "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", price: 15000 },
-  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", price: 12500 }
+  "tea-and-sympathy": { name: "Tea and Sympathy", price: 10000 }
 };
 
 // ZIP codes we deliver to: everywhere between Boulder Creek and Aptos (Santa Cruz County ZIPs, minus Watsonville). Keep in sync with js/shop.js.
@@ -40,6 +38,22 @@ const RULES = {
   maxDaysAhead: 120,
   deliveryDays: [0, 1, 2, 3, 4, 5, 6],  // 0 = Sunday
   closedDates: []                       // e.g. ["2026-12-25"]
+};
+
+// ---- Event items: sold from the Events page through their own order form (/event-checkout). ----
+// Each item can have several sizes; every size carries its own price (cents). Keep in sync with js/shop.js.
+const EVENT_PRODUCTS = {
+  "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 } } },
+  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 } } }
+};
+const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
+// Event locations: anywhere in Santa Cruz County (regular flower delivery excludes Watsonville and Freedom, events do not).
+const COUNTY_ZIPS = {
+  "95001": "Aptos", "95003": "Aptos", "95005": "Ben Lomond", "95006": "Boulder Creek", "95007": "Brookdale",
+  "95010": "Capitola", "95017": "Davenport", "95018": "Felton", "95019": "Freedom", "95041": "Mount Hermon",
+  "95060": "Santa Cruz", "95061": "Santa Cruz", "95062": "Santa Cruz", "95063": "Santa Cruz", "95064": "Santa Cruz",
+  "95065": "Santa Cruz", "95066": "Scotts Valley", "95067": "Scotts Valley", "95073": "Soquel",
+  "95076": "Watsonville", "95077": "Watsonville"
 };
 
 // Coupon codes (cents). One use per email address. Optional: expires "YYYY-MM-DD" (last valid day, Pacific time).
@@ -238,6 +252,66 @@ const prettyDate = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "") ? new Intl.DateT
 const shortDate = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "") ? new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(ymd + "T12:00:00Z")) : "";
 
 /** Builds the owner's new-order email from a Square order (+ optional payment). Pure, so it is unit-tested. */
+/** Validates an event order from the Events page. Returns { error } or { order }. */
+function validateEventOrder(b, now = new Date()) {
+  if (!b || typeof b !== "object") return { error: "Invalid request." };
+  if (b.website) return { error: "Invalid request." }; // honeypot
+  const prod = EVENT_PRODUCTS[b.item];
+  if (!prod) return { error: "We couldn't find that item. Please go back to the Events page and try again." };
+  const size = prod.sizes[b.size];
+  if (!size) return { error: "Please choose a size." };
+  const qty = Math.floor(Number(b.qty));
+  if (!(qty >= 1 && qty <= EVENT_RULES.maxQty)) return { error: "Please choose a quantity between 1 and " + EVENT_RULES.maxQty + "." };
+  const date = clean(b.eventDate, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date + "T12:00:00Z"))) return { error: "Please choose your event date." };
+  const today = ptParts(now).date;
+  if (date < addDays(today, EVENT_RULES.minDaysAhead)) return { error: "Event orders need at least " + EVENT_RULES.minDaysAhead + " days' notice. For an earlier date, please email maketheirdaybouquets@gmail.com." };
+  if (date > addDays(today, EVENT_RULES.maxDaysAhead)) return { error: "Please choose an event date within the next year." };
+  const l = b.location || {}, c = b.customer || {};
+  const zip = clean(l.zip, 10).slice(0, 5);
+  if (!COUNTY_ZIPS[zip]) return { error: "Sorry, we serve events in Santa Cruz County, CA, and that ZIP code is outside it. For other locations, please email maketheirdaybouquets@gmail.com." };
+  const address1 = clean(l.address1, 120); if (!address1) return { error: "Please enter the event location." };
+  const palette = clean(b.palette, 200); if (!palette) return { error: "Please tell us your color palette." };
+  const cname = clean(c.name, 80); if (!cname) return { error: "Please enter your name." };
+  const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
+  const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number." };
+  return { order: {
+    kind: "event", item: b.item, itemName: prod.name, size: b.size, sizeLabel: size.label, unit: size.price, qty, eventDate: date,
+    location: { address1, address2: clean(l.address2, 80), zip, city: COUNTY_ZIPS[zip] },
+    palette, notes: clean(b.notes, 400), customer: { name: cname, email: cemail, phone: cphone }
+  } };
+}
+
+async function createEventPaymentLink(env, o) {
+  const label = o.itemName + (o.sizeLabel && o.sizeLabel !== "Standard" ? ", " + o.sizeLabel : "");
+  const where = [o.location.address1, o.location.address2, o.location.city + ", CA " + o.location.zip].filter(Boolean).join(", ");
+  const note = ("EVENT " + o.eventDate + " AT " + where + " | PALETTE: " + o.palette + (o.notes ? " | NOTES: " + o.notes : "") +
+    " | ORDERED BY: " + o.customer.name + ", " + o.customer.phone + ", " + o.customer.email).slice(0, 490);
+  const order = {
+    location_id: env.SQUARE_LOCATION_ID,
+    reference_id: ("MTD-EVENT-" + o.eventDate).slice(0, 40),
+    line_items: [{ name: (label + " (event " + shortDate(o.eventDate) + " at " + o.location.address1.replace(/[()]/g, " ") + ", " + o.location.city + ")").slice(0, 500),
+      quantity: String(o.qty), base_price_money: { amount: o.unit, currency: "USD" }, note }],
+    metadata: {}
+  };
+  const md = { event_date: o.eventDate, event_item: label, event_address: where, event_palette: o.palette, event_notes: o.notes,
+    buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email };
+  for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
+  const taxId = await salesTaxId(env);
+  if (taxId) order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "ORDER" }];
+  else if (env.REQUIRE_TAX !== "false") { console.log("No sales tax found in Square"); const e = new Error("no-tax"); e.detail = "No sales tax found in this Square account."; throw e; }
+  const linkBody = {
+    idempotency_key: crypto.randomUUID(), order,
+    checkout_options: { redirect_url: (env.SITE_URL || "https://maketheirdaybouquets.com") + "/order-complete.html", ask_for_shipping_address: false, allow_tipping: false }
+  };
+  const pre = { buyer_email: o.customer.email, buyer_phone_number: o.customer.phone };
+  let res = await sq(env, "/v2/online-checkout/payment-links", { ...linkBody, pre_populated_data: pre });
+  if (!res.ok && JSON.stringify(res.j).includes("CONFLICTING_PARAMETERS")) res = await sq(env, "/v2/online-checkout/payment-links", { ...linkBody, idempotency_key: crypto.randomUUID() });
+  const { ok, j } = res;
+  if (!ok || !j.payment_link) { console.log("Square error", JSON.stringify(j)); const e = new Error("square"); e.detail = (j.errors || []).map(x => [x.category, x.code, x.field, x.detail].filter(Boolean).join(" · ")).join(" | ") || "no details"; throw e; }
+  return { url: j.payment_link.url, embedUrl: j.payment_link.long_url || "" };
+}
+
 function couponLine(order) {
   const d = (order.discounts || []).find(x => String(x.uid || "").startsWith("coupon-"));
   const amt = (order.total_discount_money && order.total_discount_money.amount) || (d && d.applied_money && d.applied_money.amount) || 0;
@@ -387,12 +461,13 @@ async function handleWebhook(req, env) {
   const release = () => { emailed.delete(p.id); if (env.ORDERS_KV) return env.ORDERS_KV.delete(kvKey); };
   const { ok, j } = await sqGet(env, "/v2/orders/" + encodeURIComponent(p.order_id));
   if (!ok || !j.order) { await release(); console.log("order fetch failed", JSON.stringify(j)); return new Response("order fetch failed", { status: 500 }); }
-  if (!(j.order.metadata && j.order.metadata.delivery_date)) return new Response("not a website order", { status: 200 });
+  const isEvent = !!(j.order.metadata && j.order.metadata.event_date);
+  if (!(j.order.metadata && (j.order.metadata.delivery_date || isEvent))) return new Response("not a website order", { status: 200 });
   { // remember that this email address has used its coupon (one use per email)
     const cp = (j.order.discounts || []).find(d => String(d.uid || "").startsWith("coupon-")), be = j.order.metadata.buyer_email;
     if (cp && be && env.ORDERS_KV) await env.ORDERS_KV.put("coupon:" + String(cp.uid).slice(7) + ":" + be.toLowerCase(), "1");
   }
-  const { subject, html, text } = buildEmail(j.order, p);
+  const { subject, html, text } = isEvent ? buildEventEmail(j.order, p) : buildEmail(j.order, p);
   if (!env.RESEND_API_KEY || !env.NOTIFY_TO) { await release(); console.log("email not configured"); return new Response("email not configured", { status: 500 }); }
   // Square sends payment.updated several times per payment (and Cloudflare may run several instances at once), so every
   // email carries an idempotency key tied to the payment: Resend ignores repeats of the same key.
@@ -405,13 +480,103 @@ async function handleWebhook(req, env) {
   const buyer = j.order.metadata.buyer_email;
   if (env.CUSTOMER_FROM && buyer) {
     try {
-      const c = buildCustomerEmail(j.order, p);
+      const c = isEvent ? buildEventCustomerEmail(j.order, p) : buildCustomerEmail(j.order, p);
       const cr = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": "customer-" + p.id },
         body: JSON.stringify({ from: env.CUSTOMER_FROM, to: [buyer], subject: c.subject, html: c.html, text: c.text, reply_to: env.NOTIFY_TO.split(",")[0].trim() }) });
       if (!cr.ok) console.log("customer email failed", cr.status, await cr.text());
     } catch (e) { console.log("customer email error", String(e)); }
   }
   return new Response("sent", { status: 200 });
+}
+
+/* ---------- event order emails ---------- */
+const eventRows = (order) => {
+  const items = (order.line_items || []).map(li => ({ name: (li.name || "Item").replace(/ \(event [^)]*\)$/, ""), qty: li.quantity || "1", total: li.total_money && li.total_money.amount }));
+  const subtotal = (order.line_items || []).reduce((a, li) => a + ((li.gross_sales_money && li.gross_sales_money.amount) || 0), 0);
+  const tax = order.total_tax_money && order.total_tax_money.amount, total = order.total_money && order.total_money.amount;
+  return { items, subtotal, tax, total };
+};
+
+function buildEventEmail(order, payment) {
+  const m = order.metadata || {};
+  const { items, subtotal, tax, total } = eventRows(order);
+  const city = (m.event_address || "").split(",").slice(-2, -1)[0] ? (m.event_address.split(",").slice(-2, -1)[0] || "").trim() : "";
+  const maps = m.event_address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.event_address) : "";
+  const receipt = payment && payment.receipt_url;
+  const subject = "New EVENT order · " + (m.event_item || "item") + " · event " + (shortDate(m.event_date) || "date?") + (city ? " · " + city : "") + (m.buyer_name ? " · " + m.buyer_name : "");
+  const row = (k, v, raw) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#2b2a26">${raw ? v : esc(v)}</td></tr>` : "";
+  const h = t => `<h2 style="font:600 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:26px 0 6px">${esc(t)}</h2>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:15px/1.5 Arial,sans-serif;color:#2b2a26">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:26px 28px">
+<div style="font:italic 26px Georgia,serif;margin-bottom:2px">New event order</div>
+<div style="color:#7a7468;margin-bottom:6px">Paid through the website. <strong>Delivery and setup are not scheduled yet &mdash; contact the customer to confirm.</strong></div>
+${h("Event")}
+<table style="border-collapse:collapse;width:100%">
+${row("Date", prettyDate(m.event_date))}
+${row("Location", m.event_address ? `${esc(m.event_address)}${maps ? ` &nbsp;<a href="${esc(maps)}" style="color:#b9700f">Map</a>` : ""}` : "", true)}
+${row("Color palette", m.event_palette)}
+${row("Notes", m.event_notes)}
+</table>
+${h("Order")}
+<table style="border-collapse:collapse;width:100%">
+${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
+${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
+<tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
+</table>
+${h("Ordered by")}
+<table style="border-collapse:collapse;width:100%">
+${row("Name", m.buyer_name)}
+${row("Phone", m.buyer_phone ? `<a href="tel:${esc(m.buyer_phone)}" style="color:#2b2a26">${esc(m.buyer_phone)}</a>` : "", true)}
+${row("Email", m.buyer_email ? `<a href="mailto:${esc(m.buyer_email)}" style="color:#2b2a26">${esc(m.buyer_email)}</a>` : "", true)}
+</table>
+${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#b9700f">View the Square receipt</a></p>` : ""}
+<p style="color:#9a948a;font-size:12px;margin-top:22px">Order ${esc(order.id || "")}</p>
+</div></body></html>`;
+  const text = ["NEW EVENT ORDER (paid through the website)", "Delivery and setup are not scheduled yet: contact the customer to confirm.", "",
+    "EVENT", "Date: " + prettyDate(m.event_date), "Location: " + (m.event_address || ""), "Color palette: " + (m.event_palette || ""), m.event_notes ? "Notes: " + m.event_notes : "",
+    "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
+    receipt ? "\nReceipt: " + receipt : ""].filter(l => l !== "").join("\n");
+  return { subject, html, text };
+}
+
+function buildEventCustomerEmail(order, payment) {
+  const m = order.metadata || {};
+  const first = (m.buyer_name || "").trim().split(/\s+/)[0] || "there";
+  const { items, subtotal, tax, total } = eventRows(order);
+  const subject = "Your event order is confirmed · " + (shortDate(m.event_date) || "");
+  const row = (k, v) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0">${esc(v)}</td></tr>` : "";
+  const hd = t => `<div style="font:600 12px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:22px 0 6px">${esc(t)}</div>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:16px/1.6 Arial,sans-serif;color:#2b2a26">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;overflow:hidden">
+<div style="background:#f6f0e6;text-align:center;padding:26px 20px 20px;border-bottom:3px solid #d98a1f">
+<a href="https://maketheirdaybouquets.com" style="text-decoration:none"><img src="https://maketheirdaybouquets.com/assets/img/logo.jpg" width="84" height="84" alt="Make Their Day Bouquets" style="display:block;margin:0 auto 10px;border-radius:42px;border:0"><span style="font:italic 24px Georgia,serif;color:#2b2a26">Make Their Day Bouquets</span></a>
+</div>
+<div style="padding:28px 30px 26px">
+<div style="font:italic 30px Georgia,serif;margin-bottom:4px">Thank you, ${esc(first)}!</div>
+<p style="margin:0 0 18px;color:#4a4740">Your event order is confirmed. We'll be in touch soon to confirm delivery and setup details. Here's what we have:</p>
+${hd("Your event")}
+<table style="border-collapse:collapse;width:100%">
+${row("Date", prettyDate(m.event_date))}${row("Location", m.event_address)}${row("Color palette", m.event_palette)}${row("Notes", m.event_notes)}
+</table>
+${hd("Your order")}
+<table style="border-collapse:collapse;width:100%">
+${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
+${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
+<tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
+</table>
+<p style="margin:24px 0 0;color:#4a4740">Square will send you a separate receipt for your payment. Need to change something? Just reply to this email and we'll help.</p>
+<p style="margin:18px 0 0;font:italic 20px Georgia,serif">With love,<br>Make Their Day Bouquets</p>
+</div>
+<div style="background:#f6f0e6;text-align:center;padding:16px 20px;font-size:12px;color:#7a7468">Santa Cruz County, CA &middot; <a href="https://maketheirdaybouquets.com" style="color:#b9700f;text-decoration:none">maketheirdaybouquets.com</a> &middot; <a href="https://www.instagram.com/maketheirdaybouquets/" style="color:#b9700f;text-decoration:none">@maketheirdaybouquets</a></div>
+</div></body></html>`;
+  const text = ["Thank you, " + first + "!", "", "Your event order is confirmed. We'll be in touch soon to confirm delivery and setup details.", "",
+    "YOUR EVENT", "Date: " + prettyDate(m.event_date), "Location: " + (m.event_address || ""), "Color palette: " + (m.event_palette || ""), m.event_notes ? "Notes: " + m.event_notes : "",
+    "", "YOUR ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "Square will send you a separate receipt. Need to change something? Just reply to this email.", "", "With love,", "Make Their Day Bouquets"].filter(l => l !== "").join("\n");
+  return { subject, html, text };
 }
 
 /* ---------- HTTP ---------- */
@@ -435,6 +600,12 @@ export default {
       const sub = Number(b.subtotal) || 0, off = sub > 0 ? couponDiscount(c.def, sub) : c.def.amountOff;
       if (sub > 0 && off <= 0) return json({ valid: false, message: "Add a little more to your cart to use this coupon." }, 200, h);
       return json({ valid: true, code: c.code, label: c.def.label, amountOff: off }, 200, h);
+    }
+    if (req.method === "POST" && path === "/event-checkout") {
+      let b; try { b = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
+      const v = validateEventOrder(b); if (v.error) return json({ error: v.error }, 400, h);
+      try { const { url, embedUrl } = await createEventPaymentLink(env, v.order); return json({ url, embedUrl }, 200, h); }
+      catch (e) { return json({ error: "We couldn't start checkout right now. Please try again, or contact us.", detail: env.SQUARE_ENV === "sandbox" ? (e.detail || String(e.message || e)) : undefined }, 502, h); }
     }
     if (req.method !== "POST" || path !== "/checkout") return json({ error: "Not found." }, 404, h);
     let body; try { body = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }

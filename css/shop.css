@@ -59,9 +59,9 @@ legend{font:italic 400 32px/1.1 var(--serif);margin-bottom:10px;padding:0}
 .field{display:grid;gap:7px}
 label{font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .req{color:var(--marigold-dk)}
-input[type=text],input[type=email],input[type=tel],input[type=date],textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#fbf8f2;border:1.5px solid var(--line);border-radius:4px;padding:13px 15px;transition:border-color .2s,box-shadow .2s}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#fbf8f2;border:1.5px solid var(--line);border-radius:4px;padding:13px 15px;transition:border-color .2s,box-shadow .2s}
 textarea{min-height:90px;resize:vertical}
-input:focus,textarea:focus{outline:none;border-color:var(--marigold);box-shadow:0 0 0 3px rgba(217,138,31,.2)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--marigold);box-shadow:0 0 0 3px rgba(217,138,31,.2)}
 input.bad{border-color:#a3341f}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:520px){.two{grid-template-columns:1fr}}

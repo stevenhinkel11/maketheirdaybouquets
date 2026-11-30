@@ -1,4 +1,4 @@
-import { couponLookup, couponDiscount, validateOrder, earliestDate, dateProblem, buildNote, normalizePhone, createPaymentLink, buildEmail, buildCustomerEmail } from './worker.js';
+import { validateEventOrder, createEventPaymentLink, buildEventEmail, buildEventCustomerEmail, couponLookup, couponDiscount, validateOrder, earliestDate, dateProblem, buildNote, normalizePhone, createPaymentLink, buildEmail, buildCustomerEmail } from './worker.js';
 if (typeof console === 'undefined') globalThis.console = { log() {} };
 const out = typeof print === 'function' ? print : console.log;
 let fail = 0;
@@ -156,5 +156,41 @@ t('discount never takes order below $1', couponDiscount({ amountOff: 1000 }, 105
 { const e = buildEmail({ id: 'X', line_items: [{ name: 'Autumn Jewel', quantity: '1', gross_sales_money: { amount: 5500 }, total_money: { amount: 4500 } }], discounts: [{ uid: 'coupon-THANKYOU10', name: 'Coupon THANKYOU10' }], total_discount_money: { amount: 1000 }, metadata: { delivery_date: '2026-11-14' }, total_money: { amount: 4500 } }, null);
   t('owner email shows the coupon line', /Coupon THANKYOU10/.test(e.html) && /Coupon THANKYOU10: -\$10\.00/.test(e.text)); }
 
+
+// ---- event orders ----
+const evBase = () => ({ item: 'whimsical-garden-centerpiece', size: 'standard', qty: 3, eventDate: '2026-11-25',
+  location: { address1: '9 Beach Rd', address2: '', zip: '95076' }, palette: 'blush, ivory and sage', notes: 'Outdoor reception',
+  customer: { name: 'Jo Smith', email: 'jo@example.com', phone: '(831) 555-0188' } });
+{ const r = validateEventOrder(evBase(), before); t('event order accepted, Watsonville allowed for events', !r.error && r.order.location.city === 'Watsonville' && r.order.unit === 12500 && r.order.qty === 3); }
+{ const b = evBase(); b.eventDate = '2026-11-18'; t('event needs 7 days notice', /7 days/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.eventDate = '2026-11-20'; t('event exactly 7 days out is fine', !validateEventOrder(b, before).error); }
+{ const b = evBase(); b.eventDate = '2028-01-01'; t('event too far ahead rejected', !!validateEventOrder(b, before).error); }
+{ const b = evBase(); b.location.zip = '94019'; t('event outside Santa Cruz County rejected', /Santa Cruz County/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.palette = ''; t('palette required', /color palette/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.item = 'hacked'; t('unknown event item rejected', !!validateEventOrder(b, before).error); }
+{ const b = evBase(); b.size = 'huge'; t('unknown size rejected', /size/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.qty = 99; t('event qty over limit rejected', !!validateEventOrder(b, before).error); }
+{ const b = evBase(); b.customer.email = 'nope'; t('event bad email rejected', !!validateEventOrder(b, before).error); }
+{ const b = evBase(); b.price = 1; t('client price ignored for events', validateEventOrder(b, before).order.unit === 12500); }
+{ const b = evBase(); b.item = 'eucalyptus-garland-frame-swag'; t('garland event item priced $150', validateEventOrder(b, before).order.unit === 15000); }
+t('event items are not sold through the regular checkout', !!validateOrder({ ...base('2026-11-14'), items: [{ id: 'whimsical-garden-centerpiece', qty: 1 }] }, before).error);
+{
+  calls.length = 0; await createEventPaymentLink(env, validateEventOrder(evBase(), before).order);
+  const body = calls.find(c => c.url.includes('payment-links')).body; const li = body.order.line_items[0];
+  t('event line item: server price x qty', li.base_price_money.amount === 12500 && li.quantity === '3');
+  t('event details in the order note and metadata', /PALETTE: blush, ivory and sage/.test(li.note) && body.order.metadata.event_date === '2026-11-25' && body.order.metadata.event_palette === 'blush, ivory and sage' && /Watsonville/.test(body.order.metadata.event_address));
+  t('event order has no fulfillment or delivery date', !body.order.fulfillments && !body.order.metadata.delivery_date);
+  t('event order keeps sales tax and buyer prefill', body.order.taxes && body.order.taxes[0].catalog_object_id === 'TAXID' && body.pre_populated_data.buyer_email === 'jo@example.com');
+  t('event metadata stays under 10 keys', Object.keys(body.order.metadata).length <= 10);
+}
+{
+  const ord = { id: 'EV1', line_items: [{ name: 'Whimsical Garden Centerpiece (event Wed, Nov 25 at 9 Beach Rd, Watsonville)', quantity: '3', gross_sales_money: { amount: 37500 }, total_money: { amount: 37500 } }],
+    metadata: { event_date: '2026-11-25', event_item: 'Whimsical Garden Centerpiece', event_address: '9 Beach Rd, Watsonville, CA 95076', event_palette: 'blush <b>and</b> sage', event_notes: 'Outdoor reception', buyer_name: 'Jo Smith', buyer_phone: '+18315550188', buyer_email: 'jo@example.com' },
+    total_tax_money: { amount: 3563 }, total_money: { amount: 41063 } };
+  const e = buildEventEmail(ord, null), c = buildEventCustomerEmail(ord, null);
+  t('owner event email has event details and flags delivery as unscheduled', /EVENT order/.test(e.subject) && /9 Beach Rd/.test(e.html) && /blush &lt;b&gt;and&lt;\/b&gt; sage/.test(e.html) && /not scheduled yet/.test(e.html) && /Palette|palette/.test(e.text));
+  t('event email strips the event suffix from item names', !/\(event /.test(e.html) && /Whimsical Garden Centerpiece/.test(e.html));
+  t('customer event email is branded and promises follow-up', /logo\.jpg/.test(c.html) && /confirm delivery and setup/.test(c.html) && /9 Beach Rd/.test(c.html));
+}
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

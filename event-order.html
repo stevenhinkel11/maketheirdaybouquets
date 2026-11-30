@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Order — Make Their Day Bouquets</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shop.css?v=8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6H2MVG9VS3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-6H2MVG9VS3');
+</script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">Make Their Day Bouquets</a>
+  <div class="nav"><a href="events.html">← Back to events</a></div>
+</header>
+
+<main>
+  <h1>Event Order</h1>
+  <p class="sub">Tell us about your event. You'll pay securely with Square on the next step, and we'll contact you to confirm delivery and setup.</p>
+
+  <div id="empty" class="msg">We couldn't find that item. <a href="events.html" style="color:var(--marigold-dk)">Back to the events page</a>.</div>
+
+  <div class="co" id="co" style="display:none">
+    <form id="f" novalidate>
+      <input type="text" name="hp_x7" id="hp" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+
+      <fieldset>
+        <legend>Your order</legend>
+        <div class="two">
+          <div class="field" id="size-field"><label for="size">Size</label><select id="size"></select></div>
+          <div class="field"><label for="qty">How many?</label><input type="number" id="qty" min="1" max="50" value="1" inputmode="numeric"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your event</legend>
+        <div class="field">
+          <label for="edate">Event date <span class="req">*</span></label>
+          <input type="date" id="edate" required>
+          <p class="hint">Event orders need at least 7 days' notice. Need it sooner? Email <a href="mailto:maketheirdaybouquets@gmail.com" style="color:var(--marigold-dk)">maketheirdaybouquets@gmail.com</a>.</p>
+          <p class="bad-msg" id="date-msg"></p>
+        </div>
+        <div class="field"><label for="addr1">Event location (street address) <span class="req">*</span></label><input type="text" id="addr1" autocomplete="off" required></div>
+        <div class="field"><label for="addr2">Venue, suite or unit (optional)</label><input type="text" id="addr2" autocomplete="off"></div>
+        <div class="two">
+          <div class="field"><label for="zip">ZIP code <span class="req">*</span></label><input type="text" id="zip" inputmode="numeric" maxlength="5" autocomplete="off" required></div>
+          <div class="field"><label for="city">City</label><input type="text" id="city" readonly tabindex="-1" placeholder="Filled in from ZIP"></div>
+        </div>
+        <p id="zip-msg" class="hint">We serve events anywhere in Santa Cruz County. We'll confirm delivery and setup with you.</p>
+        <div class="field"><label for="palette">Color palette <span class="req">*</span></label><input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: blush, ivory and sage" required></div>
+        <div class="field"><label for="notes">Anything else we should know? (optional)</label><textarea id="notes" maxlength="400" placeholder="Venue details, style ideas, favorite flowers…"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your contact information</legend>
+        <div class="field"><label for="cname">Your name <span class="req">*</span></label><input type="text" id="cname" autocomplete="name" required></div>
+        <div class="two">
+          <div class="field"><label for="cemail">Email <span class="req">*</span></label><input type="email" id="cemail" autocomplete="email" required></div>
+          <div class="field"><label for="cphone">Phone <span class="req">*</span></label><input type="tel" id="cphone" autocomplete="tel" required></div>
+        </div>
+      </fieldset>
+
+      <p class="msg err" id="err" role="alert"></p>
+      <button class="btn" id="pay" type="submit">Continue to payment</button>
+      <p class="note">Your payment is processed securely by Square. We never see your card details. Prefer to talk it through first? <a href="order.html?type=custom" style="color:var(--marigold-dk)">Contact me about a custom event</a>.</p>
+    </form>
+
+    <aside class="summary" id="summary"></aside>
+  </div>
+</main>
+
+<footer>
+  <span>© <span id="yr"></span> Make Their Day Bouquets</span>
+  <span><a href="privacy.html">Privacy</a></span>
+</footer>
+
+<dialog id="pay-modal" aria-label="Secure payment">
+  <div class="bar"><span>Secure payment · powered by Square</span><span><a id="pay-new" href="#" target="_blank" rel="noopener">Open in new tab ↗</a> &nbsp; <button type="button" id="pay-close">Close ✕</button></span></div>
+  <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
+</dialog>
+
+<script src="js/shop.js?v=17"></script>
+<script>
+  const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
+  const $ = id => document.getElementById(id);
+  $('yr').textContent = new Date().getFullYear();
+
+  const params = new URLSearchParams(location.search);
+  const itemId = params.get('item'), item = EVENT_ITEMS[itemId];
+  if (item) { $('empty').style.display = 'none'; $('co').style.display = ''; }
+
+  let sizeId = null;
+  if (item) {
+    const wanted = params.get('size');
+    sizeId = (item.sizes.find(s => s.id === wanted) || item.sizes[0]).id;
+    $('size').innerHTML = item.sizes.map(s => `<option value="${s.id}">${s.label} — ${money(s.price)} each</option>`).join('');
+    $('size').value = sizeId;
+    if (item.sizes.length < 2) $('size-field').style.display = 'none';
+  }
+  const price = () => item.sizes.find(s => s.id === $('size').value).price;
+  const qty = () => Math.max(1, Math.min(EVENT_RULES.maxQty, Math.floor(Number($('qty').value) || 1)));
+
+  function renderSummary() {
+    if (!item) return;
+    const s = item.sizes.find(x => x.id === $('size').value), n = qty();
+    $('summary').innerHTML = `
+      <h2>Your order</h2>
+      <div class="row"><span>${item.name}${item.sizes.length > 1 ? ', ' + s.label : ''} × ${n}</span><span>${money(s.price * n)}</span></div>
+      <hr>
+      <div class="row"><span>Subtotal</span><span>${money(s.price * n)}</span></div>
+      <div class="row"><span>Delivery &amp; setup</span><span>We'll confirm</span></div>
+      <div class="row"><span>Sales tax</span><span>Calculated at payment</span></div>
+      <hr>
+      <p class="note">We'll contact you after your order to confirm delivery and setup details for your event.</p>
+      <p class="note"><a href="events.html" style="color:var(--marigold-dk)">Back to events</a></p>`;
+  }
+  $('size').addEventListener('change', renderSummary);
+  $('qty').addEventListener('input', renderSummary);
+  renderSummary();
+
+  const dateEl = $('edate');
+  dateEl.min = eventEarliest(); dateEl.max = eventLatest();
+  const dateProblem = () => {
+    const v = dateEl.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Please choose your event date.';
+    if (v < eventEarliest()) return 'Event orders need at least ' + EVENT_RULES.minDaysAhead + ' days\' notice. For an earlier date, please email maketheirdaybouquets@gmail.com.';
+    if (v > eventLatest()) return 'Please choose a date within the next year.';
+    return '';
+  };
+
+  const zipEl = $('zip'), zipMsg = $('zip-msg');
+  const zip5 = () => (zipEl.value.match(/\d{5}/) || [''])[0];
+  function checkZip() {
+    const z = zip5();
+    $('city').value = COUNTY_ZIPS[z] || '';
+    zipEl.classList.remove('bad'); zipMsg.className = 'hint';
+    if (z.length < 5) { zipMsg.textContent = "We serve events anywhere in Santa Cruz County. We'll confirm delivery and setup with you."; return false; }
+    if (COUNTY_ZIPS[z]) { zipMsg.className = 'ok'; zipMsg.textContent = '✓ ' + COUNTY_ZIPS[z] + ' (' + z + ')'; return true; }
+    zipEl.classList.add('bad'); zipMsg.className = 'bad-msg';
+    zipMsg.innerHTML = 'Sorry, ' + z + ' is outside Santa Cruz County. For events elsewhere, please email <a href="mailto:maketheirdaybouquets@gmail.com" style="color:inherit">maketheirdaybouquets@gmail.com</a>.';
+    return false;
+  }
+  zipEl.addEventListener('input', () => { zipEl.value = zipEl.value.replace(/[^\d-]/g, '').slice(0, 10); checkZip(); });
+  dateEl.addEventListener('change', () => { $('date-msg').textContent = dateEl.value ? dateProblem() : ''; });
+
+  const v = id => $(id).value.trim();
+  function problems() {
+    const out = [];
+    if (dateProblem()) out.push({ id: 'edate', msg: dateProblem() });
+    if (!v('addr1')) out.push({ id: 'addr1', msg: 'Enter the event location.' });
+    if (!zip5()) out.push({ id: 'zip', msg: 'Enter the event ZIP code.' });
+    else if (!COUNTY_ZIPS[zip5()]) out.push({ id: 'zip', msg: 'Sorry, ' + zip5() + ' is outside Santa Cruz County. For events elsewhere, please email maketheirdaybouquets@gmail.com.' });
+    if (!v('palette')) out.push({ id: 'palette', msg: 'Tell us your color palette.' });
+    if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
+    if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
+    if (v('cphone').replace(/\D/g, '').length < 10) out.push({ id: 'cphone', msg: 'Enter a valid phone number.' });
+    return out;
+  }
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('err'); err.classList.remove('show');
+    document.querySelectorAll('.bad').forEach(el => { if (el.tagName === 'INPUT') el.classList.remove('bad'); });
+    checkZip();
+    const probs = problems();
+    if (probs.length) {
+      err.innerHTML = '<strong>Almost there. Please fix:</strong><ul style="margin:8px 0 0 18px">' + probs.map(p => '<li>' + p.msg + '</li>').join('') + '</ul>';
+      err.classList.add('show');
+      probs.forEach(p => { const el = $(p.id); if (el) el.classList.add('bad'); });
+      const first = $(probs[0].id); if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { first.focus({ preventScroll: true }); } catch (_) {} }
+      return;
+    }
+    if ($('hp').value) { err.textContent = 'Something went wrong. Please refresh the page and try again.'; err.classList.add('show'); return; }
+    const pay = $('pay'); pay.disabled = true; pay.textContent = 'Please wait…';
+    const body = {
+      item: itemId, size: $('size').value, qty: qty(), eventDate: dateEl.value,
+      location: { address1: v('addr1'), address2: v('addr2'), zip: zip5() },
+      palette: v('palette'), notes: v('notes'),
+      customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
+    };
+    try {
+      const r = await fetch(EVENT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error((j.error || 'Something went wrong. Please try again.') + (j.detail ? ' [Test mode detail: ' + j.detail + ']' : ''));
+      // Phones and Safari get Square's full page (Apple Pay / Google Pay don't work inside an embedded frame).
+      const ua = navigator.userAgent;
+      const useFullPage = matchMedia('(max-width: 820px)').matches || /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || (/Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/i.test(ua));
+      if (j.embedUrl && !useFullPage) {
+        const m = $('pay-modal'), fr = $('pay-frame');
+        fr.src = j.embedUrl; $('pay-new').href = j.url; m.showModal();
+        pay.disabled = false; pay.textContent = 'Continue to payment';
+      } else { location.href = j.url; }
+    } catch (ex) {
+      err.textContent = ex.message; err.classList.add('show');
+      pay.disabled = false; pay.textContent = 'Continue to payment';
+    }
+  });
+  $('pay-close').onclick = () => $('pay-modal').close();
+  $('pay-modal').addEventListener('click', e => { if (e.target === $('pay-modal')) $('pay-modal').close(); });
+</script>
+</body>
+</html>
