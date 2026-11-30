@@ -199,5 +199,9 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 { const b = evBase(); b.size = 'large'; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
   const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[0];
   t('Large shows in the Square item name and charges the Large price', /^Whimsical Garden Centerpiece, Large \(event /.test(li.name) && li.base_price_money.amount === 18500); }
+
+// ---- High Tea (rental set) ----
+{ const b = evBase(); b.item = 'high-tea'; b.qty = 1; const r = validateEventOrder(b, before); t('High Tea is $350', !r.error && r.order.unit === 35000 && r.order.itemName === 'High Tea'); }
+{ const b = evBase(); b.item = 'high-tea'; b.qty = 2; t('High Tea is one set at a time', /one at a time/.test(validateEventOrder(b, before).error)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

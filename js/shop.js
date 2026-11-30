@@ -112,6 +112,11 @@
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
+    "high-tea": {
+      name: "High Tea", maxQty: 1,
+      description: "Rent my collection! Two teapots and 10 cups and saucers all filled to the brim with luscious flowers in your color palette.",
+      sizes: [{ id: "standard", label: "Standard", price: 35000 }]
+    },
     "whimsical-garden-centerpiece": {
       name: "Whimsical Garden Centerpiece",
       description: "An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms.",

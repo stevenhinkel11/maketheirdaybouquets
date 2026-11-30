@@ -44,7 +44,9 @@ const RULES = {
 // Each item can have several sizes; every size carries its own price (cents). Keep in sync with js/shop.js.
 const EVENT_PRODUCTS = {
   "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
-  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } }
+  "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
+  // A rental of one set, so only one can be ordered at a time.
+  "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 35000 } } }
 };
 const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
 // Event locations: anywhere in Santa Cruz County (regular flower delivery excludes Watsonville and Freedom, events do not).
@@ -261,7 +263,8 @@ function validateEventOrder(b, now = new Date()) {
   const size = prod.sizes[b.size];
   if (!size) return { error: "Please choose a size." };
   const qty = Math.floor(Number(b.qty));
-  if (!(qty >= 1 && qty <= EVENT_RULES.maxQty)) return { error: "Please choose a quantity between 1 and " + EVENT_RULES.maxQty + "." };
+  const maxQty = prod.maxQty || EVENT_RULES.maxQty;
+  if (!(qty >= 1 && qty <= maxQty)) return { error: maxQty === 1 ? "This item can be ordered one at a time." : "Please choose a quantity between 1 and " + maxQty + "." };
   const date = clean(b.eventDate, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date + "T12:00:00Z"))) return { error: "Please choose your event date." };
   const today = ptParts(now).date;
