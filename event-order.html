@@ -32,6 +32,8 @@
   <h1>Event Order</h1>
   <p class="sub">Tell us about your event. You'll pay securely with Square on the next step, and we'll contact you to confirm delivery and setup.</p>
 
+  <div id="item-notice" class="msg" style="margin-bottom:22px"></div>
+
   <div id="empty" class="msg">We couldn't find that item. <a href="events.html" style="color:var(--marigold-dk)">Back to the events page</a>.</div>
 
   <div class="co" id="co" style="display:none">
@@ -94,7 +96,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=26"></script>
+<script src="js/shop.js?v=27"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -113,6 +115,11 @@
     if (item.sizes.length < 2) $('size-field').style.display = 'none';
     if (item.maxQty === 1) { $('qty-field').style.display = 'none'; $('qty').value = 1; }
     if (item.sizes.length < 2 && item.maxQty === 1) $('order-fs').style.display = 'none';
+  }
+  if (item && item.orderNotice) {
+    const n = $('item-notice');
+    n.innerHTML = '<strong>Please note:</strong> ' + item.orderNotice + ' <a href="order.html?type=custom&item=' + encodeURIComponent(item.name + ' (installation)') + '" style="color:var(--marigold-dk)">' + (item.noticeLink || 'Contact me') + '</a>.';
+    n.classList.add('show');
   }
   const minDays = (item && item.minDaysAhead != null) ? item.minDaysAhead : EVENT_RULES.minDaysAhead;
   const unavailable = !!item && item.sizes.every(s => !s.price);
@@ -147,6 +154,7 @@
       <div class="row"><span>Sales tax</span><span>Calculated at payment</span></div>
       <hr>
       ${dep ? `<p class="note">Includes a ${money(dep)} ${item.depositNote}.</p>` : ''}
+      ${item.orderNotice ? `<p class="note">${item.orderNotice}</p>` : ''}
       <p class="note">We'll contact you after your order to confirm delivery and setup details for your event.</p>
       <p class="note"><a href="events.html" style="color:var(--marigold-dk)">Back to events</a></p>`;
   }

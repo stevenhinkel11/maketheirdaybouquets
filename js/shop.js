@@ -120,6 +120,8 @@
     },
     "white-rose-greenery-garland": {
       name: "White Rose & Mixed Greenery Garland",
+      orderNotice: "Your garland is delivered assembled and ready to place. If you would like it installed on an arch or hung somewhere, that requires an additional installation fee.",
+      noticeLink: "Ask about installation",
       description: "A lush garland of fresh, textured greenery accented with classic white roses.",
       sizes: [{ id: "standard", label: "Standard", price: 30000 }]
     },
