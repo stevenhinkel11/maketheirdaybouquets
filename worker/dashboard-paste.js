@@ -45,7 +45,8 @@ const RULES = {
 const EVENT_PRODUCTS = {
   "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
   "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
-  "white-rose-greenery-garland": { name: "White Rose & Mixed Greenery Garland", sizes: { standard: { label: "Standard", price: 30000 } } },
+  "white-rose-greenery-garland": { name: "White Rose & Mixed Greenery Garland", sizes: { standard: { label: "Standard", price: 30000 } },
+    addons: { installation: { label: "Installation (per garland)", price: 15000, taxable: false } } },
   // Party package: any date from today on, delivery only. (A price of 0 would make an item "not orderable yet".)
   "bud-vase-party-package": { name: "Bud Vase Party Package", minDaysAhead: 0, sizes: { standard: { label: "Standard", price: 19500 } } },
   "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
@@ -276,6 +277,13 @@ function validateEventOrder(b, now = new Date()) {
   const minDays = prod.minDaysAhead != null ? prod.minDaysAhead : EVENT_RULES.minDaysAhead;
   if (date < addDays(today, minDays)) return { error: minDays === 0 ? "Please choose today or a later date." : "Event orders need at least " + minDays + " days' notice. For an earlier date, please email maketheirdaybouquets@gmail.com." };
   if (date > addDays(today, EVENT_RULES.maxDaysAhead)) return { error: "Please choose an event date within the next year." };
+  const wantedAddons = Array.isArray(b.addons) ? b.addons.slice(0, 5) : [];
+  const addons = [];
+  for (const id of wantedAddons) {
+    const ad = prod.addons && prod.addons[id];
+    if (!ad) return { error: "That add-on isn't available for this item." };
+    if (!addons.some(x => x.id === id)) addons.push({ id, label: ad.label, unit: ad.price, taxable: ad.taxable !== false });
+  }
   const l = b.location || {}, c = b.customer || {};
   const zip = clean(l.zip, 10).slice(0, 5);
   if (!COUNTY_ZIPS[zip]) return { error: "Sorry, we serve events in Santa Cruz County, CA, and that ZIP code is outside it. For other locations, please email maketheirdaybouquets@gmail.com." };
@@ -285,14 +293,14 @@ function validateEventOrder(b, now = new Date()) {
   const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
   const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number." };
   return { order: {
-    kind: "event", item: b.item, itemName: prod.name, size: b.size, sizeLabel: size.label, unit: size.price, deposit: prod.deposit || 0, depositLabel: prod.depositLabel || "Refundable deposit", qty, eventDate: date,
+    kind: "event", item: b.item, itemName: prod.name, size: b.size, sizeLabel: size.label, unit: size.price, deposit: prod.deposit || 0, depositLabel: prod.depositLabel || "Refundable deposit", addons, qty, eventDate: date,
     location: { address1, address2: clean(l.address2, 80), zip, city: COUNTY_ZIPS[zip] },
     palette, notes: clean(b.notes, 400), customer: { name: cname, email: cemail, phone: cphone }
   } };
 }
 
 async function createEventPaymentLink(env, o) {
-  const label = o.itemName + (o.sizeLabel && o.sizeLabel !== "Standard" ? ", " + o.sizeLabel : "");
+  const label = o.itemName + (o.sizeLabel && o.sizeLabel !== "Standard" ? ", " + o.sizeLabel : "") + ((o.addons || []).length ? " + installation" : "");
   const where = [o.location.address1, o.location.address2, o.location.city + ", CA " + o.location.zip].filter(Boolean).join(", ");
   const note = ("EVENT " + o.eventDate + " AT " + where + " | PALETTE: " + o.palette + (o.notes ? " | NOTES: " + o.notes : "") +
     " | ORDERED BY: " + o.customer.name + ", " + o.customer.phone + ", " + o.customer.email).slice(0, 490);
@@ -305,11 +313,19 @@ async function createEventPaymentLink(env, o) {
   };
   // A refundable deposit is its own line, and sales tax applies only to the rental line, not the deposit.
   if (o.deposit > 0) order.line_items.push({ name: o.depositLabel.slice(0, 200), quantity: String(o.qty), base_price_money: { amount: o.deposit, currency: "USD" }, note: "REFUNDABLE DEPOSIT: refund when the items are returned" });
+  // Optional add-ons (such as installation) are their own lines, one per item ordered.
+  for (const ad of (o.addons || [])) order.line_items.push({ name: ad.label.slice(0, 200), quantity: String(o.qty), base_price_money: { amount: ad.unit, currency: "USD" }, note: "ADD-ON requested with this event order" });
+  const hasUntaxedLines = o.deposit > 0 || (o.addons || []).some(a => !a.taxable);
   const md = { event_date: o.eventDate, event_item: label, event_address: where, event_palette: o.palette, event_notes: o.notes,
     buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email };
   for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
   const taxId = await salesTaxId(env);
-  if (taxId && o.deposit > 0) { order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "LINE_ITEM" }]; order.line_items[0].applied_taxes = [{ tax_uid: "sales-tax" }]; }
+  if (taxId && hasUntaxedLines) {
+    // Tax only the rental/product line and any taxable add-ons; the deposit and untaxed add-ons are left out.
+    order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "LINE_ITEM" }];
+    order.line_items[0].applied_taxes = [{ tax_uid: "sales-tax" }];
+    (o.addons || []).forEach((a, i) => { if (a.taxable) order.line_items[(o.deposit > 0 ? 2 : 1) + i].applied_taxes = [{ tax_uid: "sales-tax" }]; });
+  }
   else if (taxId) order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "ORDER" }];
   else if (env.REQUIRE_TAX !== "false") { console.log("No sales tax found in Square"); const e = new Error("no-tax"); e.detail = "No sales tax found in this Square account."; throw e; }
   const linkBody = {
@@ -516,6 +532,7 @@ function buildEventEmail(order, payment) {
   const maps = m.event_address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.event_address) : "";
   const receipt = payment && payment.receipt_url;
   const deposit = items.find(i => /^Refundable deposit/i.test(i.name));
+  const install = items.find(i => /^Installation/i.test(i.name));
   const subject = "New EVENT order · " + (m.event_item || "item") + " · event " + (shortDate(m.event_date) || "date?") + (city ? " · " + city : "") + (m.buyer_name ? " · " + m.buyer_name : "");
   const row = (k, v, raw) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#2b2a26">${raw ? v : esc(v)}</td></tr>` : "";
   const h = t => `<h2 style="font:600 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:26px 0 6px">${esc(t)}</h2>`;
@@ -538,6 +555,7 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
 <tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
 </table>
 ${deposit ? `<p style="background:#fdf3e1;border-left:4px solid #d98a1f;padding:10px 12px;border-radius:4px;margin:10px 0 0"><strong>Includes a ${usd(deposit.total)} refundable deposit.</strong> Refund it in Square when the items are returned.</p>` : ""}
+${install ? `<p style="background:#fdf3e1;border-left:4px solid #d98a1f;padding:10px 12px;border-radius:4px;margin:10px 0 0"><strong>Installation was added (${usd(install.total)}).</strong> Confirm the arch or hanging location and timing with the customer.</p>` : ""}
 ${h("Ordered by")}
 <table style="border-collapse:collapse;width:100%">
 ${row("Name", m.buyer_name)}
@@ -551,6 +569,7 @@ ${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#
     "EVENT", "Date: " + prettyDate(m.event_date), "Location: " + (m.event_address || ""), "Color palette: " + (m.event_palette || ""), m.event_notes ? "Notes: " + m.event_notes : "",
     "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
     deposit ? "Includes a " + usd(deposit.total) + " refundable deposit. Refund it in Square when the items are returned." : "",
+    install ? "Installation was added (" + usd(install.total) + "). Confirm the arch or hanging location and timing with the customer." : "",
     "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
     receipt ? "\nReceipt: " + receipt : ""].filter(l => l !== "").join("\n");
   return { subject, html, text };

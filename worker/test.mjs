@@ -233,5 +233,22 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
   t('owner email flags the refundable deposit', /Includes a \$50\.00 refundable deposit/.test(e.html) && /refundable deposit/.test(e.text));
   t('customer email says the deposit is refundable', /deposit is refundable/.test(c.html));
   const plain = buildEventEmail({ ...ord, line_items: [ord.line_items[0]] }, null); t('no deposit note when there is no deposit', !/refundable deposit/.test(plain.html)); }
+
+// ---- garland installation add-on ----
+{ const b = evBase(); b.item = 'white-rose-greenery-garland'; b.qty = 1; b.addons = ['installation']; const r = validateEventOrder(b, before); t('garland accepts the installation add-on', !r.error && r.order.addons.length === 1 && r.order.addons[0].unit === 15000 && r.order.addons[0].taxable === false); }
+{ const b = evBase(); b.item = 'white-rose-greenery-garland'; b.addons = ['wifi']; t('unknown add-on refused', /isn't available/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.addons = ['installation']; t('items without add-ons refuse the installation add-on', /isn't available/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.item = 'white-rose-greenery-garland'; b.qty = 2; b.addons = ['installation', 'installation']; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('installation is its own $150 line, one per garland, no duplicates', o.line_items.length === 2 && o.line_items[1].base_price_money.amount === 15000 && o.line_items[1].quantity === '2' && /^Installation/.test(o.line_items[1].name));
+  t('tax applies to the garland only, not installation', o.taxes[0].scope === 'LINE_ITEM' && o.line_items[0].applied_taxes[0].tax_uid === 'sales-tax' && !o.line_items[1].applied_taxes);
+  t('garland line is still $300', o.line_items[0].base_price_money.amount === 30000); }
+{ const b = evBase(); b.item = 'white-rose-greenery-garland'; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('garland without installation is unchanged (one line, order-level tax)', o.line_items.length === 1 && o.taxes[0].scope === 'ORDER'); }
+{ const ord = { id: 'EV3', line_items: [{ name: 'White Rose & Mixed Greenery Garland (event Wed, Nov 25 at 9 Beach Rd, Aptos)', quantity: '1', gross_sales_money: { amount: 30000 }, total_money: { amount: 32850 } }, { name: 'Installation (per garland)', quantity: '1', gross_sales_money: { amount: 15000 }, total_money: { amount: 15000 } }],
+    metadata: { event_date: '2026-11-25', event_item: 'White Rose & Mixed Greenery Garland + installation', event_address: '9 Beach Rd, Aptos, CA 95003', event_palette: 'ivory', buyer_name: 'Jo Smith', buyer_email: 'jo@example.com' }, total_tax_money: { amount: 2850 }, total_money: { amount: 47850 } };
+  const e = buildEventEmail(ord, null); t('owner email flags that installation was added', /Installation was added/.test(e.html) && /Installation was added/.test(e.text));
+  const plain = buildEventEmail({ ...ord, line_items: [ord.line_items[0]] }, null); t('no installation note when it was not added', !/Installation was added/.test(plain.html)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

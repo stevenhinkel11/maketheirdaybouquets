@@ -96,7 +96,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=28"></script>
+<script src="js/shop.js?v=29"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -116,9 +116,19 @@
     if (item.maxQty === 1) { $('qty-field').style.display = 'none'; $('qty').value = 1; }
     if (item.sizes.length < 2 && item.maxQty === 1) $('order-fs').style.display = 'none';
   }
+  const chosen = new Set();   // add-ons the customer has switched on
   if (item && item.orderNotice) {
     const n = $('item-notice');
-    n.innerHTML = '<strong>Please note:</strong> ' + item.orderNotice + ' <a href="order.html?type=custom&item=' + encodeURIComponent(item.name + ' (installation)') + '" style="color:var(--marigold-dk)">' + (item.noticeLink || 'Contact me') + '</a>.';
+    n.innerHTML = '<strong>Please note:</strong> ' + item.orderNotice;
+    if (item.addons) {
+      item.addons.forEach(ad => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn line'; b.style.cssText = 'display:block;margin-top:12px;padding:11px 22px';
+        const paint = () => { b.textContent = chosen.has(ad.id) ? '\u2713 ' + ad.label + ' added (' + money(ad.price) + ' ' + ad.note + ') \u2013 click to remove' : '+ Add ' + ad.label.toLowerCase() + ' \u2013 ' + money(ad.price) + ' ' + ad.note; };
+        b.addEventListener('click', () => { chosen.has(ad.id) ? chosen.delete(ad.id) : chosen.add(ad.id); paint(); renderSummary(); });
+        paint(); n.appendChild(b);
+      });
+    }
     n.classList.add('show');
   }
   const minDays = (item && item.minDaysAhead != null) ? item.minDaysAhead : EVENT_RULES.minDaysAhead;
@@ -143,11 +153,14 @@
   function renderSummary() {
     if (!item) return;
     const s = item.sizes.find(x => x.id === $('size').value), n = qty();
-    const dep = (item.deposit || 0) * n, sub = s.price * n + dep;
+    const dep = (item.deposit || 0) * n;
+    const adds = (item.addons || []).filter(ad => chosen.has(ad.id)), addTotal = adds.reduce((a, ad) => a + ad.price * n, 0);
+    const sub = s.price * n + dep + addTotal;
     $('summary').innerHTML = `
       <h2>Your order</h2>
       <div class="row"><span>${item.name}${item.sizes.length > 1 ? ', ' + s.label : ''} × ${n}</span><span>${s.price ? money(s.price * n) : 'Price coming soon'}</span></div>
       ${dep ? `<div class="row"><span>Refundable deposit</span><span>${money(dep)}</span></div>` : ''}
+      ${adds.map(ad => `<div class="row"><span>${ad.label} × ${n}</span><span>${money(ad.price * n)}</span></div>`).join('')}
       <hr>
       <div class="row"><span>Subtotal</span><span>${s.price ? money(sub) : '—'}</span></div>
       <div class="row"><span>Delivery &amp; setup</span><span>We'll confirm</span></div>
@@ -220,7 +233,7 @@
     const body = {
       item: itemId, size: $('size').value, qty: qty(), eventDate: dateEl.value,
       location: { address1: v('addr1'), address2: v('addr2'), zip: zip5() },
-      palette: paletteValue(), notes: v('notes'),
+      palette: paletteValue(), notes: v('notes'), addons: [...chosen],
       customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
     };
     try {
