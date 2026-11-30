@@ -109,7 +109,7 @@
   const EVENT_ITEMS = {
     "eucalyptus-garland-frame-swag": {
       name: "Eucalyptus Garland and Frame Swag",
-      description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
+      description: "A delicate 3 foot eucalyptus garland and a swag for an 11 x 16 frame, with roses in your color palette.",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
     "bud-vase-party-package": {
