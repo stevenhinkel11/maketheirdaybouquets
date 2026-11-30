@@ -43,7 +43,7 @@
       <fieldset id="order-fs">
         <legend>Your order</legend>
         <div class="two">
-          <div class="field" id="size-field"><label for="size">Size</label><select id="size"></select></div>
+          <div class="field" id="size-field"><label for="size">Size</label><select id="size"></select><p class="hint" id="size-note" style="display:none"></p></div>
           <div class="field" id="qty-field"><label for="qty">How many?</label><input type="number" id="qty" min="1" max="50" value="1" inputmode="numeric"></div>
         </div>
       </fieldset>
@@ -96,7 +96,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=30"></script>
+<script src="js/shop.js?v=31"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -113,6 +113,7 @@
     $('size').innerHTML = item.sizes.map(s => `<option value="${s.id}">${s.label} — ${money(s.price)} each</option>`).join('');
     $('size').value = sizeId;
     if (item.sizes.length < 2) $('size-field').style.display = 'none';
+    if (item.sizeNote && item.sizes.length > 1) { $('size-note').textContent = item.sizeNote; $('size-note').style.display = ''; }
     if (item.maxQty === 1) { $('qty-field').style.display = 'none'; $('qty').value = 1; }
     if (item.sizes.length < 2 && item.maxQty === 1) $('order-fs').style.display = 'none';
   }

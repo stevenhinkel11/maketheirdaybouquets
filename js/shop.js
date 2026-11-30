@@ -108,6 +108,7 @@
   const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
   const EVENT_ITEMS = {
     "eucalyptus-garland-frame-swag": {
+      sizeNote: "Choose Large for a thicker, fuller garland with more flowers and a swag for a larger frame.",
       name: "Eucalyptus Garland and Frame Swag",
       description: "A delicate 3 foot eucalyptus garland and a swag for an 11 x 16 frame, with roses in your color palette.",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
