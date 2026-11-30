@@ -49,6 +49,10 @@
       description: "Exact flowers vary by season.", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "Pink gerbera and yellow roses in a bowl"
     },
     {
+      id: "whimsical-garden-centerpiece", name: "Whimsical Garden Centerpiece", price: 12500, priceNote: "starting at",
+      description: "An airy, garden-inspired arrangement featuring romantic roses, hydrangeas, elegant calla lilies and seasonal blooms.", image: "assets/img/events-tablesetting.jpg", image800: "assets/img/800/events-tablesetting.jpg", alt: "Whimsical garden centerpiece of white hydrangea, calla lilies, pink carnations and lilac stock"
+    },
+    {
       id: "eucalyptus-garland-frame-swag", name: "Eucalyptus Garland and Frame Swag", price: 15000,
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette.", image: "assets/img/events-table.jpg", image800: "assets/img/800/events-table.jpg", alt: "Eucalyptus garland with roses and a framed keepsake swag on a peach satin cloth"
     },
