@@ -47,7 +47,7 @@ const EVENT_PRODUCTS = {
   "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
   "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
   // A rental of one set, so only one can be ordered at a time.
-  "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 35000 } } }
+  "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 28500 } } }
 };
 const EVENT_RULES = { minDaysAhead: 7, maxDaysAhead: 365, maxQty: 50 };
 // Event locations: anywhere in Santa Cruz County (regular flower delivery excludes Watsonville and Freedom, events do not).

@@ -119,8 +119,8 @@
     },
     "high-tea": {
       name: "High Tea", maxQty: 1,
-      description: "Rent my collection! Two teapots and 10 cups and saucers all filled to the brim with luscious flowers in your color palette.",
-      sizes: [{ id: "standard", label: "Standard", price: 35000 }]
+      description: "Rent my collection! Two porcelain teapots and 6 teacups with saucers all filled to the brim with luscious flowers in your color palette.",
+      sizes: [{ id: "standard", label: "Standard", price: 28500 }]
     },
     "whimsical-garden-centerpiece": {
       name: "Whimsical Garden Centerpiece",

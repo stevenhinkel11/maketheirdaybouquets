@@ -201,7 +201,7 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
   t('Large shows in the Square item name and charges the Large price', /^Whimsical Garden Centerpiece, Large \(event /.test(li.name) && li.base_price_money.amount === 18500); }
 
 // ---- High Tea (rental set) ----
-{ const b = evBase(); b.item = 'high-tea'; b.qty = 1; const r = validateEventOrder(b, before); t('High Tea is $350', !r.error && r.order.unit === 35000 && r.order.itemName === 'High Tea'); }
+{ const b = evBase(); b.item = 'high-tea'; b.qty = 1; const r = validateEventOrder(b, before); t('High Tea is $285', !r.error && r.order.unit === 28500 && r.order.itemName === 'High Tea'); }
 { const b = evBase(); b.item = 'high-tea'; b.qty = 2; t('High Tea is one set at a time', /one at a time/.test(validateEventOrder(b, before).error)); }
 
 // ---- Grand Statement Arrangement ----
