@@ -112,6 +112,11 @@
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
+    "white-rose-greenery-garland": {
+      name: "White Rose & Mixed Greenery Garland",
+      description: "A lush garland of fresh, textured greenery accented with classic white roses.",
+      sizes: [{ id: "standard", label: "Standard", price: 30000 }]
+    },
     "grand-statement-arrangement": {
       name: "Grand Statement Arrangement",
       description: "Bold, abundant and designed to impress. Featuring elegant calla lilies, lush hydrangeas, romantic roses, towering seasonal blooms and cascading greenery.",

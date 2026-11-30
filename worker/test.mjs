@@ -206,5 +206,8 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 
 // ---- Grand Statement Arrangement ----
 { const b = evBase(); b.item = 'grand-statement-arrangement'; b.qty = 2; const r = validateEventOrder(b, before); t('Grand Statement Arrangement is $325 each, 2 allowed', !r.error && r.order.unit === 32500 && r.order.qty === 2); }
+
+// ---- White Rose & Mixed Greenery Garland ----
+{ const b = evBase(); b.item = 'white-rose-greenery-garland'; b.qty = 2; const r = validateEventOrder(b, before); t('White Rose garland is $300 each', !r.error && r.order.unit === 30000 && r.order.itemName === 'White Rose & Mixed Greenery Garland'); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);
