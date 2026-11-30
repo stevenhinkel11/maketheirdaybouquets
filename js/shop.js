@@ -49,6 +49,10 @@
       description: "Exact flowers vary by season.", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "Pink gerbera and yellow roses in a bowl"
     },
     {
+      id: "eucalyptus-garland-frame-swag", name: "Eucalyptus Garland and Frame Swag", price: 15000,
+      description: "Eucalyptus garland and swag for photo frame with roses in your color palette.", image: "assets/img/events-table.jpg", image800: "assets/img/800/events-table.jpg", alt: "Eucalyptus garland with roses and a framed keepsake swag on a peach satin cloth"
+    },
+    {
       id: "tea-and-sympathy", name: "Tea and Sympathy", price: 10000,
       description: "Includes a teapot or cup.", image: "assets/img/tea-and-sympathy.jpg", image800: "assets/img/800/tea-and-sympathy.jpg", alt: "Floral china teapot filled with lilac alstroemeria, purple tulips and cream roses"
     }
