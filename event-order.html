@@ -96,7 +96,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=31"></script>
+<script src="js/shop.js?v=32"></script>
 <script>
   const { EVENT_ITEMS, EVENT_API, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, money } = MTD;
   const $ = id => document.getElementById(id);
@@ -169,6 +169,7 @@
       <hr>
       ${dep ? `<p class="note">Includes a ${money(dep)} ${item.depositNote}.</p>` : ''}
       ${item.orderNotice ? `<p class="note">${item.orderNotice}</p>` : ''}
+      ${item.keepNote ? `<p class="note">${item.keepNote}</p>` : ''}
       <p class="note">We'll contact you after your order to confirm delivery and setup details for your event.</p>
       <p class="note"><a href="events.html" style="color:var(--marigold-dk)">Back to events</a></p>`;
   }
