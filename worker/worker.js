@@ -22,7 +22,8 @@ const PRODUCTS = {
   "lavender-love-hand-wrapped": { name: "Lavender Love, Hand Wrapped", price: 7500 },
   "rustic-romance": { name: "Rustic Romance", price: 5500 },
   "golden-hour-vase": { name: "Golden Hour, Vase", price: 10000 },
-  "mini-autumn-gourd": { name: "Mini Autumn Gourd", price: 2500 }
+  "mini-autumn-gourd": { name: "Mini Autumn Gourd", price: 2500 },
+  "tea-and-sympathy": { name: "Tea and Sympathy", price: 10000 }
 };
 
 // ZIP codes we deliver to: everywhere between Boulder Creek and Aptos (Santa Cruz County ZIPs, minus Watsonville). Keep in sync with js/shop.js.
