@@ -46,8 +46,8 @@ const EVENT_PRODUCTS = {
   "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
   "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
   "white-rose-greenery-garland": { name: "White Rose & Mixed Greenery Garland", sizes: { standard: { label: "Standard", price: 30000 } } },
-  // Party package: any date from today on, delivery only. Price 0 = not orderable yet (shows "price coming soon" on the site).
-  "bud-vase-party-package": { name: "Bud Vase Party Package", minDaysAhead: 0, sizes: { standard: { label: "Standard", price: 0 } } },
+  // Party package: any date from today on, delivery only. (A price of 0 would make an item "not orderable yet".)
+  "bud-vase-party-package": { name: "Bud Vase Party Package", minDaysAhead: 0, sizes: { standard: { label: "Standard", price: 19500 } } },
   "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
   // A rental of one set, so only one can be ordered at a time.
   "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 28500 } } }

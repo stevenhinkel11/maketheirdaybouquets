@@ -116,7 +116,7 @@
       name: "Bud Vase Party Package", minDaysAhead: 0,
       colorChoices: ["Soft and Romantic", "Bright and Bold", "Designer's Choice"],
       description: "32 bud vases, each filled with fresh seasonal blooms.",
-      sizes: [{ id: "standard", label: "Standard", price: 0 }]   // price 0 = "price coming soon", not orderable yet
+      sizes: [{ id: "standard", label: "Standard", price: 19500 }]
     },
     "white-rose-greenery-garland": {
       name: "White Rose & Mixed Greenery Garland",

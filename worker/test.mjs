@@ -211,7 +211,10 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 { const b = evBase(); b.item = 'white-rose-greenery-garland'; b.qty = 2; const r = validateEventOrder(b, before); t('White Rose garland is $300 each', !r.error && r.order.unit === 30000 && r.order.itemName === 'White Rose & Mixed Greenery Garland'); }
 
 // ---- Bud Vase Party Package (not orderable until it has a price; same-day allowed) ----
-{ const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-13'; t('bud vase package refuses orders while it has no price', /isn't available to order online yet/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-13'; const r = validateEventOrder(b, before); t('bud vase package is $195 and accepts a same-day date', !r.error && r.order.unit === 19500 && r.order.itemName === 'Bud Vase Party Package'); }
+{ const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-12'; t('bud vase package refuses a past date', /today or a later date/.test(validateEventOrder(b, before).error)); }
+{ const b = evBase(); b.item = 'bud-vase-party-package'; b.eventDate = '2026-11-13'; b.palette = 'Bright and Bold - coral and gold'; calls.length = 0; await createEventPaymentLink(env, validateEventOrder(b, before).order);
+  const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[0]; t('bud vase order charges $195 and carries the color style', li.base_price_money.amount === 19500 && /PALETTE: Bright and Bold - coral and gold/.test(li.note)); }
 { const b = evBase(); b.eventDate = '2026-11-13'; t('other event items still need notice (same-day refused)', /days' notice/.test(validateEventOrder(b, before).error)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);
