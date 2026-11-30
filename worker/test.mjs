@@ -203,5 +203,8 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
 // ---- High Tea (rental set) ----
 { const b = evBase(); b.item = 'high-tea'; b.qty = 1; const r = validateEventOrder(b, before); t('High Tea is $350', !r.error && r.order.unit === 35000 && r.order.itemName === 'High Tea'); }
 { const b = evBase(); b.item = 'high-tea'; b.qty = 2; t('High Tea is one set at a time', /one at a time/.test(validateEventOrder(b, before).error)); }
+
+// ---- Grand Statement Arrangement ----
+{ const b = evBase(); b.item = 'grand-statement-arrangement'; b.qty = 2; const r = validateEventOrder(b, before); t('Grand Statement Arrangement is $325 each, 2 allowed', !r.error && r.order.unit === 32500 && r.order.qty === 2); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

@@ -45,6 +45,7 @@ const RULES = {
 const EVENT_PRODUCTS = {
   "eucalyptus-garland-frame-swag": { name: "Eucalyptus Garland and Frame Swag", sizes: { standard: { label: "Standard", price: 15000 }, large: { label: "Large", price: 30000 } } },
   "whimsical-garden-centerpiece": { name: "Whimsical Garden Centerpiece", sizes: { standard: { label: "Standard", price: 12500 }, large: { label: "Large", price: 18500 } } },
+  "grand-statement-arrangement": { name: "Grand Statement Arrangement", sizes: { standard: { label: "Standard", price: 32500 } } },
   // A rental of one set, so only one can be ordered at a time.
   "high-tea": { name: "High Tea", maxQty: 1, sizes: { standard: { label: "Standard", price: 35000 } } }
 };

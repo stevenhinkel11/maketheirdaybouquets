@@ -112,6 +112,11 @@
       description: "Eucalyptus garland and swag for photo frame with roses in your color palette",
       sizes: [{ id: "standard", label: "Standard", price: 15000 }, { id: "large", label: "Large", price: 30000 }]
     },
+    "grand-statement-arrangement": {
+      name: "Grand Statement Arrangement",
+      description: "Bold, abundant and designed to impress. Featuring elegant calla lilies, lush hydrangeas, romantic roses, towering seasonal blooms and cascading greenery.",
+      sizes: [{ id: "standard", label: "Standard", price: 32500 }]
+    },
     "high-tea": {
       name: "High Tea", maxQty: 1,
       description: "Rent my collection! Two teapots and 10 cups and saucers all filled to the brim with luscious flowers in your color palette.",
