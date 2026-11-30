@@ -115,7 +115,6 @@
     },
     "bud-vase-party-package": {
       name: "Bud Vase Party Package", minDaysAhead: 0,
-      keepNote: "Vases are yours to keep.",
       colorChoices: ["Soft and Romantic", "Bright and Bold", "Designer's Choice"],
       description: "32 bud vases, each filled with fresh seasonal blooms.",
       sizes: [{ id: "standard", label: "Standard", price: 19500 }]
