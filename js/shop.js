@@ -151,6 +151,35 @@
   function eventEarliest(days) { return addDays(ptNow().date, days == null ? EVENT_RULES.minDaysAhead : days); }
   function eventLatest() { return addDays(ptNow().date, EVENT_RULES.maxDaysAhead); }
 
+  // ---- Flower subscriptions (subscriptions.html). Prices here are for display; the Worker decides the real price. Prices are per delivery. ----
+  const SUB_API = CHECKOUT_API.replace(/\/checkout$/, "/subscription-checkout");
+  const SUB_SIZES = [
+    { id: "sweet-posy", name: "Sweet Posy", price: 5500, blurb: "A cheerful little arrangement", image: "assets/img/wildflower-deck.jpg", image800: "assets/img/800/wildflower-deck.jpg", alt: "A small seasonal bouquet" },
+    { id: "garden-charm", name: "Garden Charm", price: 7500, blurb: "A pretty, generous arrangement", image: "assets/img/pink-white-bouquet.jpg", image800: "assets/img/800/pink-white-bouquet.jpg", alt: "A seasonal bouquet of roses and blooms" },
+    { id: "full-bloom", name: "Full Bloom", price: 10000, blurb: "Lush and abundant", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "A full seasonal arrangement in a vase" },
+    { id: "showstopper", name: "The Showstopper", price: 20000, blurb: "Our grandest, designed to wow", image: "assets/img/spanish-sunset.jpg", image800: "assets/img/800/spanish-sunset.jpg", alt: "A grand seasonal arrangement with calla lilies and roses" }
+  ];
+  const SUB_FREQ = [{ id: "weekly", label: "Weekly", days: 7 }, { id: "biweekly", label: "Every other week", days: 14 }, { id: "monthly", label: "Monthly", months: 1 }];
+  const SUB_ADDONS = [
+    { id: "chocolates", name: "Chocolates", note: "with every delivery", price: 1200 },
+    { id: "balloons", name: "Balloons", note: "with every delivery", price: 1500 }
+  ];
+  const SUB_RULES = { maxDeliveries: 52, maxSpanDays: 400 };
+  function addMonthsClamped(ymd, n) {
+    const [y, m, d] = ymd.split("-").map(Number), t = (m - 1) + n, yy = y + Math.floor(t / 12), mm = ((t % 12) + 12) % 12;
+    const last = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+    return yy + "-" + String(mm + 1).padStart(2, "0") + "-" + String(Math.min(d, last)).padStart(2, "0");
+  }
+  function subscriptionDates(start, end, freqId) {
+    const f = SUB_FREQ.find(x => x.id === freqId), out = [];
+    if (!f || !/^\d{4}-\d{2}-\d{2}$/.test(start || "") || !/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return out;
+    for (let i = 0; i <= SUB_RULES.maxDeliveries; i++) {
+      const d = f.days ? addDays(start, i * f.days) : addMonthsClamped(start, i * f.months);
+      if (d > end) break; out.push(d);
+    }
+    return out;
+  }
+
   // ---- Coupons: a QR code opens the site with ?coupon=CODE; the code is remembered and applied at checkout. ----
   // The Worker is the only place that decides whether a code is valid and what it is worth.
   const COUPON_API = CHECKOUT_API.replace(/\/checkout$/, "/coupon");
@@ -185,5 +214,5 @@
     });
   })();
 
-  window.MTD = { CHECKOUT_API, EVENT_API, EVENT_ITEMS, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, PRODUCTS, ZIPS, RULES, Cart, Coupon, checkCoupon, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
+  window.MTD = { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, CHECKOUT_API, EVENT_API, EVENT_ITEMS, EVENT_RULES, COUNTY_ZIPS, eventEarliest, eventLatest, PRODUCTS, ZIPS, RULES, Cart, Coupon, checkCoupon, money, find, earliestDate, latestDate, dateProblem, zipCity, ptNow };
 })();

@@ -341,6 +341,110 @@ async function createEventPaymentLink(env, o) {
   return { url: j.payment_link.url, embedUrl: j.payment_link.long_url || "" };
 }
 
+// ---- Flower subscriptions: sold from the Subscriptions page through /subscription-checkout, prepaid for every delivery. ----
+// Prices in cents, per delivery. Vases are always included. Keep in sync with js/shop.js.
+const SUB_SIZES = {
+  "sweet-posy":   { label: "Sweet Posy",       price: 5500 },
+  "garden-charm": { label: "Garden Charm",     price: 7500 },
+  "full-bloom":   { label: "Full Bloom",       price: 10000 },
+  "showstopper":  { label: "The Showstopper",  price: 20000 }
+};
+const SUB_ADDONS = {   // per delivery
+  "chocolates": { label: "Chocolates", price: 1200 },
+  "balloons":   { label: "Balloons",   price: 1500 }
+};
+const SUB_FREQ = { "weekly": { label: "Weekly", days: 7 }, "biweekly": { label: "Every other week", days: 14 }, "monthly": { label: "Monthly", months: 1 } };
+const SUB_RULES = { maxDeliveries: 52, maxSpanDays: 400 };
+
+const addMonthsClamped = (ymd, n) => { // same day of the month, clamped to the end of shorter months
+  const [y, m, d] = ymd.split("-").map(Number); const t = (m - 1) + n, yy = y + Math.floor(t / 12), mm = ((t % 12) + 12) % 12;
+  const last = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+  return yy + "-" + String(mm + 1).padStart(2, "0") + "-" + String(Math.min(d, last)).padStart(2, "0");
+};
+/** Every delivery date from the first date, repeating each period, up to and including the end date. */
+function subscriptionDates(start, end, freq) {
+  const f = SUB_FREQ[freq]; const out = [];
+  if (!f || !/^\d{4}-\d{2}-\d{2}$/.test(start || "") || !/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return out;
+  for (let i = 0; i < SUB_RULES.maxDeliveries + 1; i++) {
+    const d = f.days ? addDays(start, i * f.days) : addMonthsClamped(start, i * f.months);
+    if (d > end) break; out.push(d);
+  }
+  return out;
+}
+
+/** Validates a subscription order from the Subscriptions page. Returns { error } or { order }. */
+function validateSubscriptionOrder(b, now = new Date()) {
+  if (!b || typeof b !== "object") return { error: "Invalid request." };
+  if (b.website) return { error: "Invalid request." }; // honeypot
+  const size = SUB_SIZES[b.size]; if (!size) return { error: "Please choose a size." };
+  const freq = SUB_FREQ[b.frequency]; if (!freq) return { error: "Please choose how often you'd like flowers." };
+  const start = clean(b.startDate, 10), end = clean(b.endDate, 10);
+  const dp = dateProblem(start, now); if (dp) return { error: "First delivery: " + dp.replace("delivery date", "first delivery date") };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end) || isNaN(new Date(end + "T12:00:00Z"))) return { error: "Please choose the date of your last delivery." };
+  if (end < start) return { error: "Your last delivery date must be on or after your first." };
+  if (end > addDays(start, SUB_RULES.maxSpanDays)) return { error: "Subscriptions can run for up to a year. For longer, please email maketheirdaybouquets@gmail.com." };
+  const dates = subscriptionDates(start, end, b.frequency);
+  if (dates.length < 1) return { error: "Please choose dates that include at least one delivery." };
+  if (dates.length > SUB_RULES.maxDeliveries) return { error: "That's more than " + SUB_RULES.maxDeliveries + " deliveries. Please choose an earlier last delivery date." };
+  const addons = [];
+  for (const id of (Array.isArray(b.addons) ? b.addons.slice(0, 5) : [])) {
+    const ad = SUB_ADDONS[id]; if (!ad) return { error: "That add-on isn't available." };
+    if (!addons.some(x => x.id === id)) addons.push({ id, label: ad.label, unit: ad.price });
+  }
+  const r = b.recipient || {}, c = b.customer || {};
+  const zip = clean(r.zip, 10).slice(0, 5);
+  if (!ZIPS[zip]) return { error: "Sorry, we deliver anywhere between Boulder Creek and Aptos, and that ZIP code is outside that area. For deliveries elsewhere, please email maketheirdaybouquets@gmail.com." };
+  const rname = clean(r.name, 80), address1 = clean(r.address1, 120);
+  if (!rname) return { error: "Please enter the recipient's name." };
+  if (!address1) return { error: "Please enter the delivery address." };
+  const rphone = normalizePhone(r.phone); if (!rphone) return { error: "Please enter a valid recipient phone number." };
+  const cname = clean(c.name, 80); if (!cname) return { error: "Please enter your name." };
+  const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
+  const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number for you." };
+  return { order: {
+    kind: "subscription", size: b.size, sizeLabel: size.label, unit: size.price, frequency: b.frequency, frequencyLabel: freq.label,
+    startDate: dates[0], endDate: dates[dates.length - 1], count: dates.length, addons,
+    recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
+    customer: { name: cname, email: cemail, phone: cphone },
+    palette: clean(b.palette, 200), instructions: clean(b.instructions, 200), giftMessage: clean(b.giftMessage, 250), giftFrom: clean(b.giftFrom, 60)
+  } };
+}
+
+async function createSubscriptionPaymentLink(env, o) {
+  const plan = o.sizeLabel + ", " + o.frequencyLabel.toLowerCase();
+  const where = [o.recipient.address1, o.recipient.address2, o.recipient.city + ", CA " + o.recipient.zip].filter(Boolean).join(", ");
+  const note = ("SUBSCRIPTION: " + plan + ", " + o.count + " deliveries, " + o.startDate + " to " + o.endDate + " | DELIVER TO " + o.recipient.name + ", " + o.recipient.phone + ", " + where +
+    (o.palette ? " | PALETTE: " + o.palette : "") + " | ORDERED BY: " + o.customer.name + ", " + o.customer.phone + ", " + o.customer.email).slice(0, 490);
+  const line = (name, unit, n, nt) => ({ name: name.slice(0, 500), quantity: String(n), base_price_money: { amount: unit, currency: "USD" }, note: nt });
+  const order = {
+    location_id: env.SQUARE_LOCATION_ID,
+    reference_id: ("MTD-SUB-" + o.startDate).slice(0, 40),
+    line_items: [line("Flower subscription: " + plan + " (" + o.count + " deliveries, " + shortDate(o.startDate) + " to " + shortDate(o.endDate) + ", vase included)", o.unit, o.count, note)],
+    metadata: {}
+  };
+  for (const ad of o.addons) order.line_items.push(line(ad.label + " with each delivery", ad.unit, o.count, "ADD-ON for every delivery of this subscription"));
+  const md = {
+    sub_plan: plan + " · " + o.count + " deliveries", sub_dates: o.startDate + " to " + o.endDate,
+    recipient: o.recipient.name + ", " + o.recipient.phone, address: where, sub_palette: o.palette,
+    gift_message: o.giftMessage ? o.giftMessage + (o.giftFrom ? " (from " + o.giftFrom + ")" : "") : "", delivery_notes: o.instructions,
+    buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email
+  };
+  for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
+  const taxId = await salesTaxId(env);
+  if (taxId) order.taxes = [{ uid: "sales-tax", catalog_object_id: taxId, scope: "ORDER" }];
+  else if (env.REQUIRE_TAX !== "false") { console.log("No sales tax found in Square"); const e = new Error("no-tax"); e.detail = "No sales tax found in this Square account."; throw e; }
+  const linkBody = {
+    idempotency_key: crypto.randomUUID(), order,
+    checkout_options: { redirect_url: (env.SITE_URL || "https://maketheirdaybouquets.com") + "/order-complete.html", ask_for_shipping_address: false, allow_tipping: false }
+  };
+  const pre = { buyer_email: o.customer.email, buyer_phone_number: o.customer.phone };
+  let res = await sq(env, "/v2/online-checkout/payment-links", { ...linkBody, pre_populated_data: pre });
+  if (!res.ok && JSON.stringify(res.j).includes("CONFLICTING_PARAMETERS")) res = await sq(env, "/v2/online-checkout/payment-links", { ...linkBody, idempotency_key: crypto.randomUUID() });
+  const { ok, j } = res;
+  if (!ok || !j.payment_link) { console.log("Square error", JSON.stringify(j)); const e = new Error("square"); e.detail = (j.errors || []).map(x => [x.category, x.code, x.field, x.detail].filter(Boolean).join(" · ")).join(" | ") || "no details"; throw e; }
+  return { url: j.payment_link.url, embedUrl: j.payment_link.long_url || "" };
+}
+
 function couponLine(order) {
   const d = (order.discounts || []).find(x => String(x.uid || "").startsWith("coupon-"));
   const amt = (order.total_discount_money && order.total_discount_money.amount) || (d && d.applied_money && d.applied_money.amount) || 0;
@@ -491,12 +595,13 @@ async function handleWebhook(req, env) {
   const { ok, j } = await sqGet(env, "/v2/orders/" + encodeURIComponent(p.order_id));
   if (!ok || !j.order) { await release(); console.log("order fetch failed", JSON.stringify(j)); return new Response("order fetch failed", { status: 500 }); }
   const isEvent = !!(j.order.metadata && j.order.metadata.event_date);
-  if (!(j.order.metadata && (j.order.metadata.delivery_date || isEvent))) return new Response("not a website order", { status: 200 });
+  const isSub = !!(j.order.metadata && j.order.metadata.sub_plan);
+  if (!(j.order.metadata && (j.order.metadata.delivery_date || isEvent || isSub))) return new Response("not a website order", { status: 200 });
   { // remember that this email address has used its coupon (one use per email)
     const cp = (j.order.discounts || []).find(d => String(d.uid || "").startsWith("coupon-")), be = j.order.metadata.buyer_email;
     if (cp && be && env.ORDERS_KV) await env.ORDERS_KV.put("coupon:" + String(cp.uid).slice(7) + ":" + be.toLowerCase(), "1");
   }
-  const { subject, html, text } = isEvent ? buildEventEmail(j.order, p) : buildEmail(j.order, p);
+  const { subject, html, text } = isSub ? buildSubscriptionEmail(j.order, p) : isEvent ? buildEventEmail(j.order, p) : buildEmail(j.order, p);
   if (!env.RESEND_API_KEY || !env.NOTIFY_TO) { await release(); console.log("email not configured"); return new Response("email not configured", { status: 500 }); }
   // Square sends payment.updated several times per payment (and Cloudflare may run several instances at once), so every
   // email carries an idempotency key tied to the payment: Resend ignores repeats of the same key.
@@ -509,7 +614,7 @@ async function handleWebhook(req, env) {
   const buyer = j.order.metadata.buyer_email;
   if (env.CUSTOMER_FROM && buyer) {
     try {
-      const c = isEvent ? buildEventCustomerEmail(j.order, p) : buildCustomerEmail(j.order, p);
+      const c = isSub ? buildSubscriptionCustomerEmail(j.order, p) : isEvent ? buildEventCustomerEmail(j.order, p) : buildCustomerEmail(j.order, p);
       const cr = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": "customer-" + p.id },
         body: JSON.stringify({ from: env.CUSTOMER_FROM, to: [buyer], subject: c.subject, html: c.html, text: c.text, reply_to: env.NOTIFY_TO.split(",")[0].trim() }) });
       if (!cr.ok) console.log("customer email failed", cr.status, await cr.text());
@@ -615,6 +720,97 @@ ${items.some(i => /^Refundable deposit/i.test(i.name)) ? `<p style="margin:18px 
   return { subject, html, text };
 }
 
+/* ---------- subscription order emails ---------- */
+const subFreq = m => { const t = String((m && m.sub_plan) || "").split(" · ")[0].split(", ").slice(1).join(", ").toLowerCase(); return Object.keys(SUB_FREQ).find(k => SUB_FREQ[k].label.toLowerCase() === t) || "weekly"; };
+const subSchedule = m => { const [a, b] = String(m.sub_dates || "").split(" to "); return subscriptionDates(a, b, subFreq(m)); };
+
+function buildSubscriptionEmail(order, payment) {
+  const m = order.metadata || {};
+  const { items, subtotal, tax, total } = eventRows(order);
+  const dates = subSchedule(m);
+  const maps = m.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.address) : "";
+  const receipt = payment && payment.receipt_url;
+  const subject = "New SUBSCRIPTION · " + (m.sub_plan || "plan") + (m.buyer_name ? " · " + m.buyer_name : "");
+  const row = (k, v, raw) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#2b2a26">${raw ? v : esc(v)}</td></tr>` : "";
+  const h = t => `<h2 style="font:600 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:26px 0 6px">${esc(t)}</h2>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:15px/1.5 Arial,sans-serif;color:#2b2a26">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:26px 28px">
+<div style="font:italic 26px Georgia,serif;margin-bottom:2px">New subscription</div>
+<div style="color:#7a7468;margin-bottom:6px">Paid in full through the website (${dates.length} deliveries). Vases are included.</div>
+${h("Subscription")}
+<table style="border-collapse:collapse;width:100%">
+${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}
+${row("Address", m.address ? `${esc(m.address)}${maps ? ` &nbsp;<a href="${esc(maps)}" style="color:#b9700f">Map</a>` : ""}` : "", true)}
+${row("Card message", m.gift_message)}${row("Delivery notes", m.delivery_notes)}
+</table>
+${h("Delivery dates")}
+<p style="margin:0;line-height:1.9">${dates.map((d, i) => `${i + 1}. ${esc(prettyDate(d))}`).join("<br>")}</p>
+${h("Order")}
+<table style="border-collapse:collapse;width:100%">
+${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
+${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
+<tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
+</table>
+${h("Ordered by")}
+<table style="border-collapse:collapse;width:100%">
+${row("Name", m.buyer_name)}
+${row("Phone", m.buyer_phone ? `<a href="tel:${esc(m.buyer_phone)}" style="color:#2b2a26">${esc(m.buyer_phone)}</a>` : "", true)}
+${row("Email", m.buyer_email ? `<a href="mailto:${esc(m.buyer_email)}" style="color:#2b2a26">${esc(m.buyer_email)}</a>` : "", true)}
+</table>
+${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#b9700f">View the Square receipt</a></p>` : ""}
+<p style="color:#9a948a;font-size:12px;margin-top:22px">Order ${esc(order.id || "")}</p>
+</div></body></html>`;
+  const text = ["NEW SUBSCRIPTION (paid in full through the website, vases included)", "", "Plan: " + (m.sub_plan || ""), m.sub_palette ? "Color palette: " + m.sub_palette : "", "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+    m.gift_message ? "Card message: " + m.gift_message : "", m.delivery_notes ? "Delivery notes: " + m.delivery_notes : "",
+    "", "DELIVERY DATES", ...dates.map((d, i) => (i + 1) + ". " + prettyDate(d)),
+    "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
+    receipt ? "\nReceipt: " + receipt : ""].filter(l => l !== "").join("\n");
+  return { subject, html, text };
+}
+
+function buildSubscriptionCustomerEmail(order, payment) {
+  const m = order.metadata || {};
+  const first = (m.buyer_name || "").trim().split(/\s+/)[0] || "there";
+  const { items, subtotal, tax, total } = eventRows(order);
+  const dates = subSchedule(m);
+  const subject = "Your flower subscription is confirmed";
+  const row = (k, v) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0">${esc(v)}</td></tr>` : "";
+  const hd = t => `<div style="font:600 12px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:22px 0 6px">${esc(t)}</div>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:16px/1.6 Arial,sans-serif;color:#2b2a26">
+<div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;overflow:hidden">
+<div style="background:#f6f0e6;text-align:center;padding:26px 20px 20px;border-bottom:3px solid #d98a1f">
+<a href="https://maketheirdaybouquets.com" style="text-decoration:none"><img src="https://maketheirdaybouquets.com/assets/img/logo.jpg" width="84" height="84" alt="Make Their Day Bouquets" style="display:block;margin:0 auto 10px;border-radius:42px;border:0"><span style="font:italic 24px Georgia,serif;color:#2b2a26">Make Their Day Bouquets</span></a>
+</div>
+<div style="padding:28px 30px 26px">
+<div style="font:italic 30px Georgia,serif;margin-bottom:4px">Thank you, ${esc(first)}!</div>
+<p style="margin:0 0 18px;color:#4a4740">Your flower subscription is confirmed. Fresh, seasonal flowers in a vase are on their way. Here's what we have:</p>
+${hd("Your subscription")}
+<table style="border-collapse:collapse;width:100%">
+${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}${row("Address", m.address)}${row("Card message", m.gift_message)}
+</table>
+${hd("Your delivery dates")}
+<p style="margin:0;line-height:1.9">${dates.map((d, i) => `${i + 1}. ${esc(prettyDate(d))}`).join("<br>")}</p>
+${hd("Your order")}
+<table style="border-collapse:collapse;width:100%">
+${items.map(i => `<tr><td style="padding:5px 0">${esc(i.name)} × ${esc(i.qty)}</td><td style="padding:5px 0;text-align:right">${usd(i.total)}</td></tr>`).join("")}
+${subtotal ? `<tr><td style="padding:5px 0;color:#7a7468">Subtotal</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(subtotal)}</td></tr>` : ""}
+${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:5px 0;text-align:right;color:#7a7468">${usd(tax)}</td></tr>` : ""}
+<tr><td style="padding:8px 0;border-top:1px solid #e3dccf;font-weight:bold">Total paid</td><td style="padding:8px 0;border-top:1px solid #e3dccf;text-align:right;font-weight:bold">${usd(total)}</td></tr>
+</table>
+<p style="margin:24px 0 0;color:#4a4740">Square will send you a separate receipt for your payment. Need to change a date or a detail? Just reply to this email and we'll help.</p>
+<p style="margin:18px 0 0;font:italic 20px Georgia,serif">With love,<br>Make Their Day Bouquets</p>
+</div>
+<div style="background:#f6f0e6;text-align:center;padding:16px 20px;font-size:12px;color:#7a7468">Santa Cruz County, CA &middot; <a href="https://maketheirdaybouquets.com" style="color:#b9700f;text-decoration:none">maketheirdaybouquets.com</a> &middot; <a href="https://www.instagram.com/maketheirdaybouquets/" style="color:#b9700f;text-decoration:none">@maketheirdaybouquets</a></div>
+</div></body></html>`;
+  const text = ["Thank you, " + first + "!", "", "Your flower subscription is confirmed.", "", "Plan: " + (m.sub_plan || ""), "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+    "", "YOUR DELIVERY DATES", ...dates.map((d, i) => (i + 1) + ". " + prettyDate(d)),
+    "", "YOUR ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
+    "", "Square will send you a separate receipt. Need to change something? Just reply to this email.", "", "With love,", "Make Their Day Bouquets"].filter(l => l !== "").join("\n");
+  return { subject, html, text };
+}
+
 /* ---------- HTTP ---------- */
 function cors(env, req) {
   const allowed = (env.ALLOWED_ORIGINS || "https://maketheirdaybouquets.com,https://www.maketheirdaybouquets.com,https://stevenhinkel11.github.io").split(",").map(s => s.trim());
@@ -636,6 +832,12 @@ export default {
       const sub = Number(b.subtotal) || 0, off = sub > 0 ? couponDiscount(c.def, sub) : c.def.amountOff;
       if (sub > 0 && off <= 0) return json({ valid: false, message: "Add a little more to your cart to use this coupon." }, 200, h);
       return json({ valid: true, code: c.code, label: c.def.label, amountOff: off }, 200, h);
+    }
+    if (req.method === "POST" && path === "/subscription-checkout") {
+      let b; try { b = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
+      const v = validateSubscriptionOrder(b); if (v.error) return json({ error: v.error }, 400, h);
+      try { const { url, embedUrl } = await createSubscriptionPaymentLink(env, v.order); return json({ url, embedUrl }, 200, h); }
+      catch (e) { return json({ error: "We couldn't start checkout right now. Please try again, or contact us.", detail: env.SQUARE_ENV === "sandbox" ? (e.detail || String(e.message || e)) : undefined }, 502, h); }
     }
     if (req.method === "POST" && path === "/event-checkout") {
       let b; try { b = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
