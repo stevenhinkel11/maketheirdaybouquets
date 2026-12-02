@@ -387,9 +387,18 @@ export function validateSubscriptionOrder(b, now = new Date()) {
   if (dates.length < 1) return { error: "Please choose dates that include at least one delivery." };
   if (dates.length > SUB_RULES.maxDeliveries) return { error: "That's more than " + SUB_RULES.maxDeliveries + " deliveries. Please choose an earlier last delivery date." };
   const addons = [];
-  for (const id of (Array.isArray(b.addons) ? b.addons.slice(0, 5) : [])) {
+  // Each add-on says which deliveries get it: { id, dates: [...] } (a plain id means every delivery).
+  for (const raw of (Array.isArray(b.addons) ? b.addons.slice(0, 5) : [])) {
+    const id = raw && typeof raw === "object" ? raw.id : raw;
     const ad = SUB_ADDONS[id]; if (!ad) return { error: "That add-on isn't available." };
-    if (!addons.some(x => x.id === id)) addons.push({ id, label: ad.label, unit: ad.price });
+    if (addons.some(x => x.id === id)) continue;
+    let ds = dates;
+    if (raw && typeof raw === "object" && Array.isArray(raw.dates)) {
+      ds = dates.filter(d => raw.dates.includes(d));
+      if (raw.dates.some(d => !dates.includes(d))) return { error: "One of your " + ad.label + " dates isn't one of your deliveries. Please check your add-ons." };
+    }
+    if (!ds.length) return { error: "Please choose at least one delivery for " + ad.label + ", or remove it." };
+    addons.push({ id, label: ad.label, unit: ad.price, dates: ds, all: ds.length === dates.length });
   }
   const r = b.recipient || {}, c = b.customer || {};
   const zip = clean(r.zip, 10).slice(0, 5);
@@ -422,7 +431,9 @@ export async function createSubscriptionPaymentLink(env, o) {
     line_items: [line("Flower subscription: " + plan + " (" + o.count + " deliveries, " + shortDate(o.startDate) + " to " + shortDate(o.endDate) + (o.vase ? ", vase included" : ", hand tied") + ")", o.unit, o.count, note)],
     metadata: {}
   };
-  for (const ad of o.addons) order.line_items.push(line(ad.label + " with each delivery", ad.unit, o.count, "ADD-ON for every delivery of this subscription"));
+  const mdy = ymd => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(ymd + "T12:00:00Z"));
+  for (const ad of o.addons) order.line_items.push(line(ad.label + (ad.all ? " with every delivery" : " for " + ad.dates.map(mdy).join(", ")), ad.unit, ad.dates.length,
+    ad.all ? "ADD-ON for every delivery of this subscription" : ("ADD-ON for these deliveries only: " + ad.dates.join(", "))));
   const md = {
     sub_plan: plan + " · " + o.count + " deliveries", sub_dates: o.startDate + " to " + o.endDate,
     recipient: o.recipient.name + ", " + o.recipient.phone, address: where, sub_palette: o.palette,

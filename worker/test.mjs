@@ -274,13 +274,17 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
 { const b = subBase(); b.startDate = '2026-11-14'; b.endDate = '2027-11-13'; b.frequency = 'biweekly'; t('a year of biweekly is ok (27)', validateSubscriptionOrder(b, before).order.count === 27); }
 { const b = subBase(); b.recipient.zip = '95076'; t('Watsonville refused for subscriptions', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.addons = ['wifi']; t('unknown subscription add-on refused', !!validateSubscriptionOrder(b, before).error); }
+{ const b = subBase(); b.addons = [{ id: 'chocolates', dates: ['2026-11-21'] }]; const r = validateSubscriptionOrder(b, before); t('add-on on one delivery accepted', !r.error && r.order.addons[0].dates.length === 1 && !r.order.addons[0].all); }
+{ const b = subBase(); b.addons = [{ id: 'chocolates', dates: ['2026-11-22'] }]; t('add-on on a non-delivery date refused', !!validateSubscriptionOrder(b, before).error); }
+{ const b = subBase(); b.addons = [{ id: 'chocolates', dates: [] }]; t('add-on with no deliveries refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.website = 'x'; t('subscription honeypot refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.customer.email = 'nope'; t('subscription needs valid email', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.palette = ''; t('palette is optional', !validateSubscriptionOrder(b, before).error); }
-{ const b = subBase(); b.addons = ['chocolates', 'balloons', 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
+{ const b = subBase(); b.addons = ['chocolates', { id: 'balloons', dates: ['2026-11-21', '2026-12-05'] }, 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
   const o = calls.find(c => c.url.includes('payment-links')).body.order;
   t('subscription line is price x deliveries', o.line_items[0].base_price_money.amount === 7500 && o.line_items[0].quantity === '4');
-  t('each add-on is its own line, once per delivery, no duplicates', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5000 && o.line_items[2].base_price_money.amount === 1500);
+  t('each add-on is its own line, no duplicates; a plain id means every delivery', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5000 && /every delivery/.test(o.line_items[1].name));
+  t('an add-on on chosen deliveries is charged only for those', o.line_items[2].quantity === '2' && o.line_items[2].base_price_money.amount === 1500 && /Nov 21, Dec 5/.test(o.line_items[2].name));
   t('subscription metadata has at most 10 keys and the buyer email', Object.keys(o.metadata).length <= 10 && o.metadata.buyer_email === 'sam@example.com' && /4 deliveries/.test(o.metadata.sub_plan));
   t('subscription has order-level tax', o.taxes[0].scope === 'ORDER'); }
 { const ord = { id: 'SUB1', line_items: [{ name: 'Flower subscription: The Classic, weekly (4 deliveries, Sat, Nov 14 to Sat, Dec 5, vase included)', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
