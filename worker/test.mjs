@@ -252,7 +252,7 @@ t('event items are not sold through the regular checkout', !!validateOrder({ ...
   const plain = buildEventEmail({ ...ord, line_items: [ord.line_items[0]] }, null); t('no installation note when it was not added', !/Installation was added/.test(plain.html)); }
 
 // ---- Flower subscriptions ----
-const subBase = () => ({ size: 'garden-charm', frequency: 'weekly', startDate: '2026-11-14', endDate: '2026-12-05', addons: [], palette: 'blush and sage',
+const subBase = () => ({ size: 'the-classic', frequency: 'weekly', startDate: '2026-11-14', endDate: '2026-12-05', addons: [], palette: 'blush and sage',
   recipient: { name: 'Pat', phone: '(831) 555-0123', address1: '1 Main St', address2: '', zip: '95060' },
   customer: { name: 'Sam', email: 'sam@example.com', phone: '831-555-0100' }, giftMessage: 'Thinking of you', giftFrom: 'Sam', instructions: '' });
 t('weekly dates include first and last', subscriptionDates('2026-11-14', '2026-12-05', 'weekly').join() === '2026-11-14,2026-11-21,2026-11-28,2026-12-05');
@@ -261,8 +261,8 @@ t('every other week steps 14 days', subscriptionDates('2026-11-14', '2027-01-09'
 t('monthly keeps the day of month', subscriptionDates('2026-11-14', '2027-02-14', 'monthly').join() === '2026-11-14,2026-12-14,2027-01-14,2027-02-14');
 t('monthly clamps to short months and recovers', subscriptionDates('2027-01-31', '2027-04-30', 'monthly').join() === '2027-01-31,2027-02-28,2027-03-31,2027-04-30');
 t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2026-11-14', 'weekly').length === 1);
-{ const r = validateSubscriptionOrder(subBase(), before); t('valid subscription accepted, 4 deliveries', !r.error && r.order.count === 4 && r.order.unit === 7500 && r.order.sizeLabel === 'Garden Charm'); }
-{ const b = subBase(); b.size = 'showstopper'; const r = validateSubscriptionOrder(b, before); t('Showstopper is $200 a delivery', !r.error && r.order.unit === 20000); }
+{ const r = validateSubscriptionOrder(subBase(), before); t('valid subscription accepted, 4 deliveries', !r.error && r.order.count === 4 && r.order.unit === 7500 && r.order.sizeLabel === 'The Classic'); }
+{ const b = subBase(); b.size = 'the-luxe'; const r = validateSubscriptionOrder(b, before); t('The Luxe is $200 a delivery', !r.error && r.order.unit === 20000); }
 { const b = subBase(); b.size = 'hacked'; t('unknown size refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.frequency = 'daily'; t('unknown frequency refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.startDate = '2026-11-12'; t('first delivery in the past refused', !!validateSubscriptionOrder(b, before).error); }
@@ -283,8 +283,8 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
   t('each add-on is its own line, once per delivery, no duplicates', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 1200 && o.line_items[2].base_price_money.amount === 1500);
   t('subscription metadata has at most 10 keys and the buyer email', Object.keys(o.metadata).length <= 10 && o.metadata.buyer_email === 'sam@example.com' && /4 deliveries/.test(o.metadata.sub_plan));
   t('subscription has order-level tax', o.taxes[0].scope === 'ORDER'); }
-{ const ord = { id: 'SUB1', line_items: [{ name: 'Flower subscription: Garden Charm, weekly (4 deliveries, Sat, Nov 14 to Sat, Dec 5, vase included)', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
-    metadata: { sub_plan: 'Garden Charm, weekly · 4 deliveries', sub_dates: '2026-11-14 to 2026-12-05', recipient: 'Pat, +18315550123', address: '1 Main St, Santa Cruz, CA 95060', buyer_name: 'Sam Lee', buyer_email: 'sam@example.com', buyer_phone: '+18315550100' }, total_tax_money: { amount: 2706 }, total_money: { amount: 32706 } };
+{ const ord = { id: 'SUB1', line_items: [{ name: 'Flower subscription: The Classic, weekly (4 deliveries, Sat, Nov 14 to Sat, Dec 5, vase included)', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
+    metadata: { sub_plan: 'The Classic, weekly · 4 deliveries', sub_dates: '2026-11-14 to 2026-12-05', recipient: 'Pat, +18315550123', address: '1 Main St, Santa Cruz, CA 95060', buyer_name: 'Sam Lee', buyer_email: 'sam@example.com', buyer_phone: '+18315550100' }, total_tax_money: { amount: 2706 }, total_money: { amount: 32706 } };
   const e = buildSubscriptionEmail(ord, null); t('owner subscription email lists every delivery date', /1\. Saturday, November 14, 2026/.test(e.text) && /4\. Saturday, December 5, 2026/.test(e.text) && /SUBSCRIPTION/.test(e.subject));
   const c = buildSubscriptionCustomerEmail(ord, null); t('customer subscription email greets by first name and lists dates', /Thank you, Sam!/.test(c.text) && /December 5, 2026/.test(c.html)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');

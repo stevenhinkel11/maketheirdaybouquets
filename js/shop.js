@@ -154,10 +154,10 @@
   // ---- Flower subscriptions (subscriptions.html). Prices here are for display; the Worker decides the real price. Prices are per delivery. ----
   const SUB_API = CHECKOUT_API.replace(/\/checkout$/, "/subscription-checkout");
   const SUB_SIZES = [
-    { id: "sweet-posy", name: "Sweet Posy", price: 5500, blurb: "A cheerful little arrangement", image: "assets/img/wildflower-deck.jpg", image800: "assets/img/800/wildflower-deck.jpg", alt: "A small seasonal bouquet" },
-    { id: "garden-charm", name: "Garden Charm", price: 7500, blurb: "A pretty, generous arrangement", image: "assets/img/pink-white-bouquet.jpg", image800: "assets/img/800/pink-white-bouquet.jpg", alt: "A seasonal bouquet of roses and blooms" },
-    { id: "full-bloom", name: "Full Bloom", price: 10000, blurb: "Lush and abundant", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "A full seasonal arrangement in a vase" },
-    { id: "showstopper", name: "The Showstopper", price: 20000, blurb: "Our grandest, designed to wow", image: "assets/img/spanish-sunset.jpg", image800: "assets/img/800/spanish-sunset.jpg", alt: "A grand seasonal arrangement with calla lilies and roses" }
+    { id: "sweet-posy", name: "Sweet Posy", price: 5500, vase: false, blurb: "Hand tied", image: "assets/img/wildflower-deck.jpg", image800: "assets/img/800/wildflower-deck.jpg", alt: "A hand-tied seasonal bouquet" },
+    { id: "the-classic", name: "The Classic", price: 7500, vase: true, blurb: "A beautiful, full, seasonal arrangement, vase included", image: "assets/img/pink-white-bouquet.jpg", image800: "assets/img/800/pink-white-bouquet.jpg", alt: "A seasonal bouquet of roses and blooms" },
+    { id: "the-grand", name: "The Grand", price: 10000, vase: true, blurb: "Lush and abundant, vase included", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "A lush seasonal arrangement in a vase" },
+    { id: "the-luxe", name: "The Luxe", price: 20000, vase: true, blurb: "Our showstopper, designed to wow, vase included", image: "assets/img/spanish-sunset.jpg", image800: "assets/img/800/spanish-sunset.jpg", alt: "A grand seasonal arrangement with calla lilies and roses" }
   ];
   const SUB_FREQ = [{ id: "weekly", label: "Weekly", days: 7 }, { id: "biweekly", label: "Every other week", days: 14 }, { id: "monthly", label: "Monthly", months: 1 }];
   const SUB_ADDONS = [

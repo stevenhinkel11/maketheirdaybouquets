@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flower Subscriptions — Make Their Day Bouquets</title>
-<meta name="description" content="Fresh, seasonal flower subscriptions from Make Their Day Bouquets. Weekly, every other week or monthly, vase included. Local delivery between Boulder Creek and Aptos, CA.">
+<meta name="description" content="Fresh, seasonal flower subscriptions from Make Their Day Bouquets. Weekly, every other week or monthly, with vases included. Local delivery between Boulder Creek and Aptos, CA.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -122,7 +122,7 @@
       <p class="stems" id="price-note">Choose your dates to see your total.</p>
       <ul class="benefits">
         <li>Fresh, seasonal blooms, designer's choice</li>
-        <li>A beautiful vase included with every delivery</li>
+        <li>Vase included with every arrangement size</li>
         <li>A different arrangement every time</li>
         <li>Delivered to your door, any day of the week</li>
         <li>For yourself or as a gift, with a card message</li>
@@ -193,7 +193,7 @@
         <p class="note">You pay once, up front, for every delivery in your subscription. Payment is processed securely by Square, and we never see your card details. Questions first? <a href="order.html?type=subscription" style="color:var(--marigold-dk)">Contact me</a>.</p>
       </form>
 
-      <div class="guarantee"><span>🌸 Fresh, seasonal blooms</span><span>🏺 Vase always included</span><span>🚚 Delivered to your door</span></div>
+      <div class="guarantee"><span>🌸 Fresh, seasonal blooms</span><span>🏺 Vase included</span><span>🚚 Delivered to your door</span></div>
     </div>
   </div>
 
@@ -206,7 +206,7 @@
 
   <section class="faq">
     <h2>Good to know</h2>
-    <details><summary>What comes in each delivery?</summary><p>A fresh, hand-designed arrangement in a vase, in the size you chose. Flowers are seasonal and chosen by me, so each delivery is a surprise. If you'd like a color palette, tell us in step 4 and I'll design around it.</p></details>
+    <details><summary>What comes in each delivery?</summary><p>A fresh, hand-designed arrangement in the size you chose (vase included, except the hand-tied Sweet Posy). Flowers are seasonal and chosen by me, so each delivery is a surprise. If you'd like a color palette, tell us in step 4 and I'll design around it.</p></details>
     <details><summary>Will I get the same flowers every time?</summary><p>No. Your flowers change with the seasons and with what looks best at the market that week, so every delivery is different.</p></details>
     <details><summary>When will my flowers arrive?</summary><p>You choose your first and last delivery dates, and I deliver on your schedule (weekly, every other week or monthly) on the same day of the week. We deliver any day of the week.</p></details>
     <details><summary>Where do you deliver?</summary><p>Anywhere between Boulder Creek and Aptos in Santa Cruz County, CA.</p></details>
@@ -226,7 +226,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=35"></script>
+<script src="js/shop.js?v=36"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -250,7 +250,7 @@
   $('thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chooseSize(b.dataset.id); });
 
   // ---- options ----
-  $('sizes').innerHTML = SUB_SIZES.map(s => `<label class="opt${s.id === 'showstopper' ? ' badge' : ''}"><input type="radio" name="size" value="${s.id}"><span><span class="nm">${s.name}</span><span class="bl" style="display:block">${s.blurb}, vase included</span></span><span class="pr">${money(s.price)}<small>per delivery</small></span></label>`).join('');
+  $('sizes').innerHTML = SUB_SIZES.map(s => `<label class="opt${s.id === 'the-luxe' ? ' badge' : ''}"><input type="radio" name="size" value="${s.id}"><span><span class="nm">${s.name}</span><span class="bl" style="display:block">${s.blurb}</span></span><span class="pr">${money(s.price)}<small>per delivery</small></span></label>`).join('');
   $('freqs').innerHTML = SUB_FREQ.map(f => `<label class="opt"><input type="radio" name="freq" value="${f.id}">${f.label}</label>`).join('');
   $('addons').innerHTML = SUB_ADDONS.map(a => `<label class="opt addon"><input type="checkbox" name="addon" value="${a.id}"><span><span class="nm">${a.name}</span><span class="bl" style="display:block">${a.note}</span></span><span class="pr">+${money(a.price)}<small>per delivery</small></span></label>`).join('');
   function chooseSize(id) { sizeId = id; document.querySelector(`input[name=size][value="${id}"]`).checked = true; showPhoto(id); render(); }
@@ -312,7 +312,7 @@
     const total = perDelivery * n;
     $('price-big').textContent = n ? money(total) : money(perDelivery);
     $('price-per').textContent = n ? 'for ' + n + ' deliver' + (n === 1 ? 'y' : 'ies') : 'per delivery';
-    $('price-note').textContent = n ? money(perDelivery) + ' per delivery, plus sales tax. Vase included.' : 'Choose your dates to see your total.';
+    $('price-note').textContent = n ? money(perDelivery) + ' per delivery, plus sales tax.' : 'Choose your dates to see your total.';
     const msg = (sdate.value && edate.value) ? dateProblem() : '';
     $('date-msg').textContent = msg;
     const sc = $('sched');
@@ -324,7 +324,7 @@
     $('summary').innerHTML = `
       <div class="row"><span>${s.name} × ${n || 0} deliver${n === 1 ? 'y' : 'ies'}</span><span>${n ? money(s.price * n) : '—'}</span></div>
       ${adds.map(a => `<div class="row"><span>${a.name} × ${n || 0}</span><span>${n ? money(a.price * n) : '—'}</span></div>`).join('')}
-      <div class="row"><span>Vase</span><span>Included</span></div>
+      ${s.vase ? '<div class="row"><span>Vase</span><span>Included</span></div>' : ''}
       <div class="row"><span>Delivery</span><span>${n ? 'Included' : '—'}</span></div>
       <hr>
       <div class="row"><span>Subtotal</span><span>${n && !msg ? money(total) : '—'}</span></div>

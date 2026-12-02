@@ -342,12 +342,12 @@ async function createEventPaymentLink(env, o) {
 }
 
 // ---- Flower subscriptions: sold from the Subscriptions page through /subscription-checkout, prepaid for every delivery. ----
-// Prices in cents, per delivery. Vases are always included. Keep in sync with js/shop.js.
+// Prices in cents, per delivery. Sweet Posy is hand tied; every other size includes the vase. Keep in sync with js/shop.js.
 const SUB_SIZES = {
-  "sweet-posy":   { label: "Sweet Posy",       price: 5500 },
-  "garden-charm": { label: "Garden Charm",     price: 7500 },
-  "full-bloom":   { label: "Full Bloom",       price: 10000 },
-  "showstopper":  { label: "The Showstopper",  price: 20000 }
+  "sweet-posy":  { label: "Sweet Posy",  price: 5500,  vase: false },
+  "the-classic": { label: "The Classic", price: 7500,  vase: true },
+  "the-grand":   { label: "The Grand",   price: 10000, vase: true },
+  "the-luxe":    { label: "The Luxe",    price: 20000, vase: true }
 };
 const SUB_ADDONS = {   // per delivery
   "chocolates": { label: "Chocolates", price: 1200 },
@@ -402,7 +402,7 @@ function validateSubscriptionOrder(b, now = new Date()) {
   const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
   const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number for you." };
   return { order: {
-    kind: "subscription", size: b.size, sizeLabel: size.label, unit: size.price, frequency: b.frequency, frequencyLabel: freq.label,
+    kind: "subscription", size: b.size, sizeLabel: size.label, vase: size.vase, unit: size.price, frequency: b.frequency, frequencyLabel: freq.label,
     startDate: dates[0], endDate: dates[dates.length - 1], count: dates.length, addons,
     recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
     customer: { name: cname, email: cemail, phone: cphone },
@@ -419,7 +419,7 @@ async function createSubscriptionPaymentLink(env, o) {
   const order = {
     location_id: env.SQUARE_LOCATION_ID,
     reference_id: ("MTD-SUB-" + o.startDate).slice(0, 40),
-    line_items: [line("Flower subscription: " + plan + " (" + o.count + " deliveries, " + shortDate(o.startDate) + " to " + shortDate(o.endDate) + ", vase included)", o.unit, o.count, note)],
+    line_items: [line("Flower subscription: " + plan + " (" + o.count + " deliveries, " + shortDate(o.startDate) + " to " + shortDate(o.endDate) + (o.vase ? ", vase included" : ", hand tied") + ")", o.unit, o.count, note)],
     metadata: {}
   };
   for (const ad of o.addons) order.line_items.push(line(ad.label + " with each delivery", ad.unit, o.count, "ADD-ON for every delivery of this subscription"));
@@ -736,7 +736,7 @@ function buildSubscriptionEmail(order, payment) {
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:15px/1.5 Arial,sans-serif;color:#2b2a26">
 <div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:26px 28px">
 <div style="font:italic 26px Georgia,serif;margin-bottom:2px">New subscription</div>
-<div style="color:#7a7468;margin-bottom:6px">Paid in full through the website (${dates.length} deliveries). Vases are included.</div>
+<div style="color:#7a7468;margin-bottom:6px">Paid in full through the website (${dates.length} deliveries).</div>
 ${h("Subscription")}
 <table style="border-collapse:collapse;width:100%">
 ${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}
@@ -761,7 +761,7 @@ ${row("Email", m.buyer_email ? `<a href="mailto:${esc(m.buyer_email)}" style="co
 ${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#b9700f">View the Square receipt</a></p>` : ""}
 <p style="color:#9a948a;font-size:12px;margin-top:22px">Order ${esc(order.id || "")}</p>
 </div></body></html>`;
-  const text = ["NEW SUBSCRIPTION (paid in full through the website, vases included)", "", "Plan: " + (m.sub_plan || ""), m.sub_palette ? "Color palette: " + m.sub_palette : "", "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+  const text = ["NEW SUBSCRIPTION (paid in full through the website)", "", "Plan: " + (m.sub_plan || ""), m.sub_palette ? "Color palette: " + m.sub_palette : "", "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
     m.gift_message ? "Card message: " + m.gift_message : "", m.delivery_notes ? "Delivery notes: " + m.delivery_notes : "",
     "", "DELIVERY DATES", ...dates.map((d, i) => (i + 1) + ". " + prettyDate(d)),
     "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
@@ -785,7 +785,7 @@ function buildSubscriptionCustomerEmail(order, payment) {
 </div>
 <div style="padding:28px 30px 26px">
 <div style="font:italic 30px Georgia,serif;margin-bottom:4px">Thank you, ${esc(first)}!</div>
-<p style="margin:0 0 18px;color:#4a4740">Your flower subscription is confirmed. Fresh, seasonal flowers in a vase are on their way. Here's what we have:</p>
+<p style="margin:0 0 18px;color:#4a4740">Your flower subscription is confirmed. Fresh, seasonal flowers are on their way. Here's what we have:</p>
 ${hd("Your subscription")}
 <table style="border-collapse:collapse;width:100%">
 ${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}${row("Address", m.address)}${row("Card message", m.gift_message)}
