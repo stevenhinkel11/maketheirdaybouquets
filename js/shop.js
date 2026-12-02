@@ -161,7 +161,7 @@
   ];
   const SUB_FREQ = [{ id: "weekly", label: "Weekly", days: 7 }, { id: "biweekly", label: "Every other week", days: 14 }, { id: "monthly", label: "Monthly", months: 1 }];
   const SUB_ADDONS = [
-    { id: "chocolates", name: "Donnelly's Chocolates", note: "12 piece box from award-winning local Donnelly's Chocolates", price: 5000 },
+    { id: "chocolates", name: "Donnelly's Chocolates", note: "12 piece box from award-winning local Donnelly's Chocolates", price: 5000, image: "assets/img/addon-chocolates.jpg", alt: "A red gift box of 12 Richard Donnelly milk chocolate caramels topped with sea salt" },
     { id: "balloons-joy", group: "balloons", name: "A Little Extra Joy", note: "One occasion-themed balloon", price: 900 },
     { id: "balloons-double", group: "balloons", name: "Double the Fun", note: "Two foil balloons", price: 1600 },
     { id: "balloons-celebrate", group: "balloons", name: "Let's Celebrate!", note: "Three coordinating foil balloons", price: 2300 }

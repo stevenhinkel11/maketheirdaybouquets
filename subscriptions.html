@@ -72,6 +72,8 @@
   .sched ol{margin:8px 0 0 20px;color:#4a4740}
   .addon{align-items:center}
   .addon .nm{font:500 17px var(--sans);font-style:normal}
+  .who{display:flex;align-items:center;gap:14px;min-width:0}
+  .thumb{width:68px;height:68px;flex:none;border-radius:4px;object-fit:cover;background:var(--paper)}
   .addon-card.on .opt{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .addon-when{border:1.5px solid var(--marigold);border-top:0;border-radius:0 0 6px 6px;background:#fff;padding:12px 16px;display:grid;gap:8px}
   .picks{display:grid;gap:6px;max-height:220px;overflow:auto;padding:8px 0 2px;border-top:1px solid rgba(43,42,38,.12)}
@@ -239,7 +241,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=42"></script>
+<script src="js/shop.js?v=43"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -278,7 +280,7 @@
     $('addons').innerHTML = SUB_ADDONS.map(a => {
       const c = chosen.get(a.id), on = !!c;
       return `<div class="addon-card${on ? ' on' : ''}">
-        <label class="opt addon"><input type="checkbox" data-add="${a.id}"${on ? ' checked' : ''}><span><span class="nm">${a.name}</span><span class="bl" style="display:block">${a.note}</span></span><span class="pr">+${money(a.price)}<small>per delivery</small></span></label>
+        <label class="opt addon"><input type="checkbox" data-add="${a.id}"${on ? ' checked' : ''}><span class="who">${a.image ? `<img class="thumb" src="${a.image}" alt="${a.alt || ''}" loading="lazy">` : ''}<span><span class="nm">${a.name}</span><span class="bl" style="display:block">${a.note}</span></span></span><span class="pr">+${money(a.price)}<small>per delivery</small></span></label>
         ${on ? `<div class="addon-when">
           <label class="same"><input type="radio" name="when-${a.id}" data-when="${a.id}" value="all"${c.all ? ' checked' : ''}> Every delivery</label>
           <label class="same"><input type="radio" name="when-${a.id}" data-when="${a.id}" value="some"${c.all ? '' : ' checked'}> Only some deliveries</label>
