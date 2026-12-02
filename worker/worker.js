@@ -351,7 +351,9 @@ const SUB_SIZES = {
 };
 const SUB_ADDONS = {   // per delivery
   "chocolates": { label: "Donnelly's Chocolates (12 piece box)", price: 5000 },
-  "balloons":   { label: "Balloons",   price: 1500 }
+  "balloons-joy":       { label: "A Little Extra Joy (one occasion-themed balloon)", price: 900,  group: "balloons" },
+  "balloons-double":    { label: "Double the Fun (two foil balloons)",               price: 1600, group: "balloons" },
+  "balloons-celebrate": { label: "Let's Celebrate! (three coordinating foil balloons)", price: 2300, group: "balloons" }
 };
 const SUB_FREQ = { "weekly": { label: "Weekly", days: 7 }, "biweekly": { label: "Every other week", days: 14 }, "monthly": { label: "Monthly", months: 1 } };
 const SUB_RULES = { maxDeliveries: 52, maxSpanDays: 400 };
@@ -392,6 +394,7 @@ export function validateSubscriptionOrder(b, now = new Date()) {
     const id = raw && typeof raw === "object" ? raw.id : raw;
     const ad = SUB_ADDONS[id]; if (!ad) return { error: "That add-on isn't available." };
     if (addons.some(x => x.id === id)) continue;
+    if (ad.group && addons.some(x => SUB_ADDONS[x.id].group === ad.group)) return { error: "Please choose just one balloon option." };
     let ds = dates;
     if (raw && typeof raw === "object" && Array.isArray(raw.dates)) {
       ds = dates.filter(d => raw.dates.includes(d));

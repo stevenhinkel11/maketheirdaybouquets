@@ -153,7 +153,7 @@
           <input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: soft pinks and cream. Or leave blank for designer's choice.">
         </div>
 
-        <div class="step"><div class="t"><b>5</b>Make it extra special <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(optional)</span></div><div class="opts" id="addons"></div></div>
+        <div class="step"><div class="t"><b>5</b>Make it extra special <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(optional)</span></div><p class="hint" style="margin-top:-4px">Add a little extra celebration to your flower delivery. Choose one balloon option at most.</p><div class="opts" id="addons"></div></div>
 
         <div class="step">
           <div class="t"><b>6</b>Who are these flowers for?</div>
@@ -239,7 +239,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=41"></script>
+<script src="js/shop.js?v=42"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -290,7 +290,13 @@
   }
   $('addons').addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.add) { if (t.checked) chosen.set(t.dataset.add, { all: true, picks: new Set() }); else chosen.delete(t.dataset.add); }
+    if (t.dataset.add) {
+      if (t.checked) {
+        const g = SUB_ADDONS.find(x => x.id === t.dataset.add).group;   // balloon sizes: choose just one
+        if (g) SUB_ADDONS.filter(x => x.group === g).forEach(x => chosen.delete(x.id));
+        chosen.set(t.dataset.add, { all: true, picks: new Set() });
+      } else chosen.delete(t.dataset.add);
+    }
     else if (t.dataset.when) { const c = chosen.get(t.dataset.when); c.all = t.value === 'all'; }
     else if (t.dataset.pick) { const c = chosen.get(t.dataset.pick); if (t.checked) c.picks.add(t.value); else c.picks.delete(t.value); }
     render();
