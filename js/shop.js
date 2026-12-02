@@ -49,6 +49,10 @@
       description: "Exact flowers vary by season.", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "Pink gerbera and yellow roses in a bowl"
     },
     {
+      id: "spanish-sunset", name: "Spanish Sunset", price: 15000,
+      description: "Exact flowers vary by season.", image: "assets/img/spanish-sunset.jpg", image800: "assets/img/800/spanish-sunset.jpg", alt: "Orange calla lilies, yellow ranunculus and red and orange roses in a textured gray bowl"
+    },
+    {
       id: "tea-and-sympathy", name: "Tea and Sympathy", price: 10000,
       description: "Includes a beautiful keepsake teapot.", image: "assets/img/tea-and-sympathy.jpg", image800: "assets/img/800/tea-and-sympathy.jpg", alt: "Floral china teapot filled with lilac alstroemeria, purple tulips and cream roses"
     }
