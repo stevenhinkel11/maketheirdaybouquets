@@ -70,13 +70,8 @@
   .sched strong{font-weight:500}
   .sched details{margin-top:6px}.sched summary{cursor:pointer;color:var(--marigold-dk)}
   .sched ol{margin:8px 0 0 20px;color:#4a4740}
-  .addon{align-items:center}
-  .addon .nm{font:500 17px var(--sans);font-style:normal}
   .who{display:flex;align-items:center;gap:14px;min-width:0}
   .thumb{width:68px;height:68px;flex:none;border-radius:4px;object-fit:cover;background:var(--paper)}
-  .addon-card.on .opt{border-bottom-left-radius:0;border-bottom-right-radius:0}
-  .addon-when{border:1.5px solid var(--marigold);border-top:0;border-radius:0 0 6px 6px;background:#fff;padding:12px 16px;display:grid;gap:8px}
-  .picks{display:grid;gap:6px;max-height:220px;overflow:auto;padding:8px 0 2px;border-top:1px solid rgba(43,42,38,.12)}
   .toggle{display:inline-flex;gap:0;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;width:fit-content}
   .toggle label{margin:0;padding:10px 22px;cursor:pointer;font-size:12px}
   .toggle label:has(input:checked){background:var(--ink);color:#fff}
@@ -155,11 +150,8 @@
           <input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: soft pinks and cream. Or leave blank for designer's choice.">
         </div>
 
-        <div class="step"><div class="t"><b>5</b>Make it extra special <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(optional)</span></div><p class="hint" style="margin-top:-4px">Add a little extra celebration to your flower delivery. Choose one balloon option at most.</p><div class="opts" id="addons"></div>
-          <div class="field" id="occasion-field" style="display:none"><label for="occasion">What's the occasion for the balloons? <span class="req">*</span></label><input type="text" id="occasion" maxlength="150" autocomplete="off" placeholder="Birthday, anniversary, new baby, just because…"><p class="hint">Different occasions on different deliveries? Just tell us, for example "Dec 5 birthday, Dec 12 anniversary".</p></div></div>
-
         <div class="step">
-          <div class="t"><b>6</b>Who are these flowers for?</div>
+          <div class="t"><b>5</b>Who are these flowers for?</div>
           <div class="toggle" role="radiogroup" aria-label="Who are these flowers for?">
             <label><input type="radio" name="who" value="me" checked> Myself</label>
             <label><input type="radio" name="who" value="gift"> A gift</label>
@@ -194,7 +186,7 @@
         </div>
 
         <div class="step">
-          <div class="t"><b>7</b>Your information</div>
+          <div class="t"><b>6</b>Your information</div>
           <div class="field"><label for="cname">Your name <span class="req">*</span></label><input type="text" id="cname" autocomplete="name" required></div>
           <div class="two">
             <div class="field"><label for="cemail">Email <span class="req">*</span></label><input type="email" id="cemail" autocomplete="email" required></div>
@@ -242,16 +234,15 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=44"></script>
+<script src="js/shop.js?v=45"></script>
 <script>
-  const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
+  const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
   $('yr').textContent = new Date().getFullYear();
 
   const params = new URLSearchParams(location.search);
   let sizeId = (SUB_SIZES.find(s => s.id === params.get('size')) || SUB_SIZES[1]).id;
   let freqId = (SUB_FREQ.find(f => f.id === params.get('freq')) || SUB_FREQ[0]).id;
-  const chosen = new Map();   // add-on id -> { all: true } or { all: false, picks: Set of delivery dates }
   const size = () => SUB_SIZES.find(s => s.id === sizeId);
   const freq = () => SUB_FREQ.find(f => f.id === freqId);
   const prettyDate = ymd => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(ymd + 'T12:00:00Z'));
@@ -274,37 +265,6 @@
   showPhoto(sizeId);
   $('sizes').addEventListener('change', e => { if (e.target.name === 'size') chooseSize(e.target.value); });
   $('freqs').addEventListener('change', e => { if (e.target.name === 'freq') { freqId = e.target.value; render(); } });
-  // ---- add-ons: each can go on every delivery or only chosen ones ----
-  const addonDates = id => { const c = chosen.get(id), ds = dates(); return !c ? [] : c.all ? ds : ds.filter(d => c.picks.has(d)); };
-  function renderAddons() {
-    const ds = dates();
-    $('addons').innerHTML = SUB_ADDONS.map(a => {
-      const c = chosen.get(a.id), on = !!c;
-      return `<div class="addon-card${on ? ' on' : ''}">
-        <label class="opt addon"><input type="checkbox" data-add="${a.id}"${on ? ' checked' : ''}><span class="who">${a.image ? `<img class="thumb" src="${a.image}" alt="${a.alt || ''}" loading="lazy">` : ''}<span><span class="nm">${a.name}</span><span class="bl" style="display:block">${a.note}</span></span></span><span class="pr">+${money(a.price)}<small>per delivery</small></span></label>
-        ${on ? `<div class="addon-when">
-          <label class="same"><input type="radio" name="when-${a.id}" data-when="${a.id}" value="all"${c.all ? ' checked' : ''}> Every delivery</label>
-          <label class="same"><input type="radio" name="when-${a.id}" data-when="${a.id}" value="some"${c.all ? '' : ' checked'}> Only some deliveries</label>
-          ${c.all ? '' : (ds.length ? `<div class="picks">${ds.map(d => `<label class="same"><input type="checkbox" data-pick="${a.id}" value="${d}"${c.picks.has(d) ? ' checked' : ''}> ${prettyDate(d)}</label>`).join('')}</div>` : '<p class="hint">Choose your delivery dates above first.</p>')}
-          ${c.all ? '' : `<p class="hint">${addonDates(a.id).length} of ${ds.length} deliveries</p>`}
-        </div>` : ''}
-      </div>`;
-    }).join('');
-  }
-  $('addons').addEventListener('change', e => {
-    const t = e.target;
-    if (t.dataset.add) {
-      if (t.checked) {
-        const g = SUB_ADDONS.find(x => x.id === t.dataset.add).group;   // balloon sizes: choose just one
-        if (g) SUB_ADDONS.filter(x => x.group === g).forEach(x => chosen.delete(x.id));
-        chosen.set(t.dataset.add, { all: true, picks: new Set() });
-      } else chosen.delete(t.dataset.add);
-    }
-    else if (t.dataset.when) { const c = chosen.get(t.dataset.when); c.all = t.value === 'all'; }
-    else if (t.dataset.pick) { const c = chosen.get(t.dataset.pick); if (t.checked) c.picks.add(t.value); else c.picks.delete(t.value); }
-    render();
-  });
-
   // ---- who ----
   const isGift = () => document.querySelector('input[name=who]:checked').value === 'gift';
   const certWhere = () => document.querySelector('input[name=cert-where]:checked').value;
@@ -358,15 +318,10 @@
   // ---- totals ----
   function render() {
     const s = size(), f = freq(), ds = dates(), n = ds.length;
-    for (const c of chosen.values()) for (const d of [...c.picks]) if (!ds.includes(d)) c.picks.delete(d);
-    const adds = SUB_ADDONS.filter(a => chosen.has(a.id)).map(a => ({ ...a, n: addonDates(a.id).length }));
-    const addTotal = adds.reduce((a, x) => a + x.price * x.n, 0);
-    const total = s.price * n + addTotal;
-    renderAddons();
-    $('occasion-field').style.display = SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) ? '' : 'none';
+    const total = s.price * n;
     $('price-big').textContent = n ? money(total) : money(s.price);
     $('price-per').textContent = n ? 'for ' + n + ' deliver' + (n === 1 ? 'y' : 'ies') : 'per delivery';
-    $('price-note').textContent = n ? money(s.price) + ' per delivery' + (addTotal ? ' plus add-ons' : '') + ', plus sales tax.' : 'Choose your dates to see your total.';
+    $('price-note').textContent = n ? money(s.price) + ' per delivery' + ', plus sales tax.' : 'Choose your dates to see your total.';
     const msg = (sdate.value && edate.value) ? dateProblem() : '';
     $('date-msg').textContent = msg;
     const sc = $('sched');
@@ -377,7 +332,6 @@
     } else sc.style.display = 'none';
     $('summary').innerHTML = `
       <div class="row"><span>${s.name} × ${n || 0} deliver${n === 1 ? 'y' : 'ies'}</span><span>${n ? money(s.price * n) : '—'}</span></div>
-      ${adds.map(a => `<div class="row"><span>${a.name} × ${a.n}</span><span>${money(a.price * a.n)}</span></div>`).join('')}
       ${s.vase ? '<div class="row"><span>Vase</span><span>Included</span></div>' : ''}
       <div class="row"><span>Delivery</span><span>${n ? 'Included' : '—'}</span></div>
       <hr>
@@ -400,9 +354,7 @@
     if (!v('addr1')) out.push({ id: 'addr1', msg: 'Enter the delivery address.' });
     if (!zip5()) out.push({ id: 'zip', msg: 'Enter the delivery ZIP code.' });
     else if (!ZIPS[zip5()]) out.push({ id: 'zip', msg: 'Sorry, ' + zip5() + ' is outside our delivery area. For deliveries elsewhere, please email maketheirdaybouquets@gmail.com.' });
-    for (const id of chosen.keys()) if (!addonDates(id).length) out.push({ id: 'addons', msg: 'Choose at least one delivery for ' + SUB_ADDONS.find(a => a.id === id).name + ', or remove it.' });
     if (isGift() && $('cert-print').checked && certWhere() === 'mail' && !v('cert-addr')) out.push({ id: 'cert-addr', msg: 'Enter your mailing address for the printed gift certificate.' });
-    if (SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) && !v('occasion')) out.push({ id: 'occasion', msg: "Tell us the occasion for your balloons." });
     if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
     if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
     if (v('cphone').replace(/\D/g, '').length < 10) out.push({ id: 'cphone', msg: 'Enter a valid phone number.' });
@@ -425,10 +377,10 @@
     const pay = $('pay'); pay.disabled = true; pay.textContent = 'Please wait…';
     const gift = isGift();
     const body = {
-      size: sizeId, frequency: freqId, startDate: sdate.value, endDate: edate.value, addons: [...chosen.keys()].map(id => ({ id, dates: addonDates(id) })), palette: v('palette'),
+      size: sizeId, frequency: freqId, startDate: sdate.value, endDate: edate.value, palette: v('palette'),
       recipient: { name: gift ? v('rname') : v('cname'), phone: gift ? v('rphone') : v('cphone'), address1: v('addr1'), address2: v('addr2'), zip: zip5() },
       certificate: gift ? { email: $('cert-email').checked, print: $('cert-print').checked ? certWhere() : '', mailAddress: v('cert-addr') } : {},
-      balloonOccasion: SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) ? v('occasion') : '', instructions: v('notes'), giftMessage: gift ? v('gmsg') : '', giftFrom: gift ? v('gfrom') : '',
+      instructions: v('notes'), giftMessage: gift ? v('gmsg') : '', giftFrom: gift ? v('gfrom') : '',
       customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
     };
     try {
