@@ -306,5 +306,16 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
   const o = buildSubscriptionEmail(ord, null); t('owner email shows a printable certificate and what to do with it', /Gift Certificate/.test(o.html) && /Pat Q/.test(o.html) && /bring it with the first delivery/.test(o.html) && /GIFT CERTIFICATE REQUESTED/.test(o.text));
   const c = buildSubscriptionCustomerEmail(ord, null); t('customer email has the certificate and the printed-copy note', /Gift Certificate/.test(c.html) && /printed gift certificate with the first delivery/.test(c.html));
   const none = buildSubscriptionCustomerEmail({ ...ord, metadata: { ...ord.metadata, gift_cert: '' } }, null); t('no certificate when none was requested', !/Gift Certificate/.test(none.html)); }
+
+// ---- Extras (chocolates, balloons) on regular orders ----
+{ const b = base('2026-11-14'); b.addons = ['chocolates']; const r = validateOrder(b, before); t('regular order accepts chocolates', !r.error && r.order.addons.length === 1 && r.order.addons[0].unit === 5000); }
+{ const b = base('2026-11-14'); b.addons = ['balloons-joy']; t('balloons need an occasion on regular orders', /occasion/.test(validateOrder(b, before).error)); }
+{ const b = base('2026-11-14'); b.addons = ['balloons-joy', 'balloons-double']; b.balloonOccasion = 'Birthday'; t('only one balloon option on regular orders', /one balloon/.test(validateOrder(b, before).error)); }
+{ const b = base('2026-11-14'); b.addons = ['hacked']; t('unknown extra refused', !!validateOrder(b, before).error); }
+{ const b = base('2026-11-14'); b.addons = ['chocolates', 'balloons-celebrate']; b.balloonOccasion = 'Graduation'; calls.length = 0; await createPaymentLink(env, validateOrder(b, before).order);
+  const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('extras are their own lines, once each, with the occasion', o.line_items.length === 3 && o.line_items[1].base_price_money.amount === 5000 && o.line_items[2].base_price_money.amount === 2300 && /Occasion: Graduation/.test(o.line_items[2].name) && o.line_items[2].quantity === '1');
+  t('order with extras still has sales tax', !!o.taxes && o.taxes[0].scope === 'ORDER'); }
+{ const b = base('2026-11-14'); const r = validateOrder(b, before); t('no extras by default', r.order.addons.length === 0); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);

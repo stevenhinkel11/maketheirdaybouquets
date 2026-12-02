@@ -111,6 +111,17 @@ function validateOrder(b, now = new Date()) {
     const ex = items.find(x => x.id === it.id); if (ex) ex.qty += qty; else items.push({ id: it.id, qty });
   }
   if (!items.length || items.some(i => i.qty > 10)) return { error: "Your cart is empty or has too many of one item." };
+  // Optional extras (chocolates, balloons), once per order. Same options and prices as the subscription add-ons.
+  const addons = [];
+  for (const id of (Array.isArray(b.addons) ? b.addons.slice(0, 5) : [])) {
+    const ad = SUB_ADDONS[id]; if (!ad) return { error: "That extra isn't available." };
+    if (addons.some(x => x.id === id)) continue;
+    if (ad.group && addons.some(x => SUB_ADDONS[x.id].group === ad.group)) return { error: "Please choose just one balloon option." };
+    addons.push({ id, label: ad.label, unit: ad.price });
+  }
+  const balloonOccasion = clean(b.balloonOccasion, 150);
+  const hasBalloons = addons.some(a => SUB_ADDONS[a.id].group === "balloons");
+  if (hasBalloons && !balloonOccasion) return { error: "Please tell us the occasion for your balloons." };
 
   const r = b.recipient || {}, c = b.customer || {};
   const zip = clean(r.zip, 10).slice(0, 5);
@@ -135,7 +146,7 @@ function validateOrder(b, now = new Date()) {
 
   return { order: {
     coupon,
-    items, deliveryDate: clean(b.deliveryDate, 10),
+    items, addons, balloonOccasion: hasBalloons ? balloonOccasion : "", deliveryDate: clean(b.deliveryDate, 10),
     recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
     customer: { name: cname, email: cemail, phone: cphone },
     instructions: clean(b.instructions, 200), giftMessage: clean(b.giftMessage, 250), giftFrom: clean(b.giftFrom, 60)
@@ -194,6 +205,7 @@ async function createPaymentLink(env, o) {
     lineItems.push(vid ? { catalog_object_id: vid, quantity: String(it.qty) }
                        : { name: p.name + " (deliver " + shortDate(o.deliveryDate) + " to " + o.recipient.address1.replace(/[()]/g, " ") + ", " + o.recipient.city + ")", quantity: String(it.qty), base_price_money: { amount: p.price, currency: "USD" } });
   }
+  for (const ad of (o.addons || [])) lineItems.push({ name: (ad.label + (SUB_ADDONS[ad.id].group === "balloons" && o.balloonOccasion ? " · Occasion: " + o.balloonOccasion : "")).slice(0, 500), quantity: "1", base_price_money: { amount: ad.unit, currency: "USD" }, note: "EXTRA added to this order" + (o.balloonOccasion && SUB_ADDONS[ad.id].group === "balloons" ? ". Occasion: " + o.balloonOccasion : "") });
   const useCatalog = lineItems.length > 0 && lineItems.every(l => l.catalog_object_id);
   const addr = { address_line_1: o.recipient.address1, address_line_2: o.recipient.address2 || undefined, locality: o.recipient.city, administrative_district_level_1: "CA", postal_code: o.recipient.zip, country: "US" };
   const deliverAt = o.deliveryDate + "T12:00:00" + ptOffset(o.deliveryDate);

@@ -21,6 +21,19 @@
 
   gtag('config', 'G-6H2MVG9VS3');
 </script>
+<style>
+  .opts{display:grid;gap:10px}
+  .opt{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:6px;background:#fbf8f2;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400;font-size:16px;transition:border-color .2s,box-shadow .2s}
+  .opt:hover{border-color:var(--marigold)}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt:has(input:checked){border-color:var(--marigold);box-shadow:0 0 0 3px rgba(217,138,31,.18);background:#fff}
+  .opt:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+  .opt .who{display:flex;align-items:center;gap:14px;min-width:0}
+  .opt .nm{font:italic 500 22px/1.1 var(--serif)}
+  .opt .bl{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+  .opt .pr{font-weight:500;white-space:nowrap}
+  .thumb{width:68px;height:68px;flex:none;border-radius:4px;object-fit:cover;background:var(--paper)}
+</style>
 </head>
 <body>
 <header>
@@ -68,6 +81,13 @@
       </fieldset>
 
       <fieldset>
+        <legend>Make it extra special</legend>
+        <p class="hint" style="margin-top:-6px">Add a little extra celebration to your flower delivery. Choose one balloon option at most.</p>
+        <div class="opts" id="extras"></div>
+        <div class="field" id="occasion-field" style="display:none"><label for="occasion">What's the occasion for the balloons? <span class="req">*</span></label><input type="text" id="occasion" maxlength="150" autocomplete="off" placeholder="Birthday, anniversary, new baby, just because…"></div>
+      </fieldset>
+
+      <fieldset>
         <legend>Gift message</legend>
         <div class="field"><label for="msg">Card message (optional)</label><textarea id="msg" maxlength="250" placeholder="Happy birthday! Thinking of you."></textarea></div>
         <div class="field"><label for="from">Signed from (optional)</label><input type="text" id="from" autocomplete="off"></div>
@@ -102,9 +122,9 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=33"></script>
+<script src="js/shop.js?v=44"></script>
 <script>
-  const { Cart, money, find, ZIPS, zipCity, dateProblem, earliestDate, latestDate, CHECKOUT_API } = MTD;
+  const { Cart, money, find, ZIPS, zipCity, dateProblem, earliestDate, latestDate, CHECKOUT_API, SUB_ADDONS } = MTD;
   const $ = id => document.getElementById(id);
   $('yr').textContent = new Date().getFullYear();
 
@@ -112,11 +132,28 @@
   if (!items.length) { $('co').style.display = 'none'; $('empty').classList.add('show'); }
 
   let coupon = null; // { code, label, amountOff } once the Worker has confirmed it
+  // Extras (chocolates, balloons): once per order. Balloon sizes are a choose-one group.
+  const extras = new Set();
+  const hasBalloons = () => SUB_ADDONS.some(a => a.group === 'balloons' && extras.has(a.id));
+  const chosenExtras = () => SUB_ADDONS.filter(a => extras.has(a.id));
+  const extrasTotal = () => chosenExtras().reduce((a, x) => a + x.price, 0);
+  $('extras').innerHTML = SUB_ADDONS.map(a => `<label class="opt"><input type="checkbox" data-extra="${a.id}"><span class="who">${a.image ? `<img class="thumb" src="${a.image}" alt="${a.alt || ''}" loading="lazy">` : ''}<span><span class="nm">${a.name}</span><span class="bl">${a.note}</span></span></span><span class="pr">+${money(a.price)}</span></label>`).join('');
+  $('extras').addEventListener('change', e => {
+    const id = e.target.dataset.extra; if (!id) return;
+    if (e.target.checked) {
+      const g = SUB_ADDONS.find(x => x.id === id).group;
+      if (g) SUB_ADDONS.filter(x => x.group === g && x.id !== id).forEach(x => { extras.delete(x.id); document.querySelector(`input[data-extra="${x.id}"]`).checked = false; });
+      extras.add(id);
+    } else extras.delete(id);
+    $('occasion-field').style.display = hasBalloons() ? '' : 'none';
+    renderSummary();
+  });
   const renderSummary = () => {
-    const sub = Cart.subtotal(), off = coupon ? coupon.amountOff : 0;
+    const sub = Cart.subtotal() + extrasTotal(), off = coupon ? coupon.amountOff : 0;
     $('summary').innerHTML = `
     <h2>Your order</h2>
     ${items.map(i => { const p = find(i.id); return `<div class="row"><span>${p.name} × ${i.qty}</span><span>${money(p.price * i.qty)}</span></div>`; }).join('')}
+    ${chosenExtras().map(a => `<div class="row"><span>${a.name}</span><span>${money(a.price)}</span></div>`).join('')}
     <hr>
     <div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>
     ${coupon ? `<div class="row"><span>Coupon ${coupon.code} <a href="#" id="coupon-remove" style="color:var(--marigold-dk);font-size:13px">remove</a></span><span>−${money(off)}</span></div>` : ''}
@@ -171,6 +208,7 @@
     if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
     if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
     if (!phoneOk($('cphone').value)) out.push({ id: 'cphone', msg: 'Enter a 10-digit phone number for you.' });
+    if (hasBalloons() && !v('occasion')) out.push({ id: 'occasion', msg: 'Tell us the occasion for your balloons.' });
     if (!Cart.get().length) out.push({ id: 'date', msg: 'Your cart is empty.' });
     return out;
   }
@@ -215,6 +253,7 @@
       recipient: { name: $('rname').value.trim(), phone: $('rphone').value.trim(), address1: $('addr1').value.trim(), address2: $('addr2').value.trim(), zip: zip5() },
       instructions: $('instr').value.trim(), giftMessage: $('msg').value.trim(), giftFrom: $('from').value.trim(),
       customer: { name: $('cname').value.trim(), email: $('cemail').value.trim(), phone: $('cphone').value.trim() },
+      addons: [...extras], balloonOccasion: hasBalloons() ? $('occasion').value.trim() : '',
       coupon: coupon ? coupon.code : ''
     };
     try {
