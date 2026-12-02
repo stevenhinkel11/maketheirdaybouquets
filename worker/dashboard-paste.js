@@ -403,6 +403,9 @@ function validateSubscriptionOrder(b, now = new Date()) {
     if (!ds.length) return { error: "Please choose at least one delivery for " + ad.label + ", or remove it." };
     addons.push({ id, label: ad.label, unit: ad.price, dates: ds, all: ds.length === dates.length });
   }
+  // Balloons need an occasion (birthday, anniversary, ...) so the right balloons are chosen.
+  const balloonOccasion = clean(b.balloonOccasion, 150);
+  if (addons.some(a => SUB_ADDONS[a.id].group === "balloons") && !balloonOccasion) return { error: "Please tell us the occasion for your balloons." };
   const r = b.recipient || {}, c = b.customer || {};
   const zip = clean(r.zip, 10).slice(0, 5);
   if (!ZIPS[zip]) return { error: "Sorry, we deliver anywhere between Boulder Creek and Aptos, and that ZIP code is outside that area. For deliveries elsewhere, please email maketheirdaybouquets@gmail.com." };
@@ -423,7 +426,7 @@ function validateSubscriptionOrder(b, now = new Date()) {
     recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
     customer: { name: cname, email: cemail, phone: cphone },
     palette: clean(b.palette, 200), instructions: clean(b.instructions, 200), giftMessage: clean(b.giftMessage, 250), giftFrom: clean(b.giftFrom, 60),
-    certificate: cert
+    certificate: cert, balloonOccasion: addons.some(a => SUB_ADDONS[a.id].group === "balloons") ? balloonOccasion : ""
   } };
 }
 
@@ -440,7 +443,7 @@ async function createSubscriptionPaymentLink(env, o) {
     metadata: {}
   };
   const mdy = ymd => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(ymd + "T12:00:00Z"));
-  for (const ad of o.addons) order.line_items.push(line(ad.label + (ad.all ? " with every delivery" : " for " + ad.dates.map(mdy).join(", ")), ad.unit, ad.dates.length,
+  for (const ad of o.addons) order.line_items.push(line(ad.label + (ad.all ? " with every delivery" : " for " + ad.dates.map(mdy).join(", ")) + (SUB_ADDONS[ad.id].group === "balloons" && o.balloonOccasion ? " · Occasion: " + o.balloonOccasion : ""), ad.unit, ad.dates.length,
     ad.all ? "ADD-ON for every delivery of this subscription" : ("ADD-ON for these deliveries only: " + ad.dates.join(", "))));
   const md = {
     sub_plan: plan + " · " + o.count + " deliveries · " + o.startDate + " to " + o.endDate,

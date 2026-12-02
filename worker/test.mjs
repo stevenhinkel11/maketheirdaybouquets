@@ -278,11 +278,13 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
 { const b = subBase(); b.addons = [{ id: 'chocolates', dates: ['2026-11-22'] }]; t('add-on on a non-delivery date refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.addons = [{ id: 'chocolates', dates: [] }]; t('add-on with no deliveries refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.addons = ['balloons-joy', 'balloons-celebrate']; t('only one balloon option allowed', /one balloon/.test(validateSubscriptionOrder(b, before).error)); }
-{ const b = subBase(); b.addons = ['balloons-celebrate']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order); const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[1]; t('Let\'s Celebrate is $23 a delivery', li.base_price_money.amount === 2300 && li.quantity === '4'); }
+{ const b = subBase(); b.balloonOccasion = 'Anniversary'; b.addons = ['balloons-celebrate']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order); const li = calls.find(c => c.url.includes('payment-links')).body.order.line_items[1]; t('Let\'s Celebrate is $23 a delivery and carries the occasion', li.base_price_money.amount === 2300 && li.quantity === '4' && /Occasion: Anniversary/.test(li.name)); }
+{ const b = subBase(); b.addons = ['balloons-joy']; t('balloons need an occasion', /occasion/.test(validateSubscriptionOrder(b, before).error)); }
+{ const b = subBase(); b.addons = ['chocolates']; t('chocolates need no occasion', !validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.website = 'x'; t('subscription honeypot refused', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.customer.email = 'nope'; t('subscription needs valid email', !!validateSubscriptionOrder(b, before).error); }
 { const b = subBase(); b.palette = ''; t('palette is optional', !validateSubscriptionOrder(b, before).error); }
-{ const b = subBase(); b.addons = ['chocolates', { id: 'balloons-double', dates: ['2026-11-21', '2026-12-05'] }, 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
+{ const b = subBase(); b.balloonOccasion = 'Birthday'; b.addons = ['chocolates', { id: 'balloons-double', dates: ['2026-11-21', '2026-12-05'] }, 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
   const o = calls.find(c => c.url.includes('payment-links')).body.order;
   t('subscription line is price x deliveries', o.line_items[0].base_price_money.amount === 7500 && o.line_items[0].quantity === '4');
   t('each add-on is its own line, no duplicates; a plain id means every delivery', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5000 && /every delivery/.test(o.line_items[1].name));

@@ -155,7 +155,8 @@
           <input type="text" id="palette" maxlength="200" autocomplete="off" placeholder="For example: soft pinks and cream. Or leave blank for designer's choice.">
         </div>
 
-        <div class="step"><div class="t"><b>5</b>Make it extra special <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(optional)</span></div><p class="hint" style="margin-top:-4px">Add a little extra celebration to your flower delivery. Choose one balloon option at most.</p><div class="opts" id="addons"></div></div>
+        <div class="step"><div class="t"><b>5</b>Make it extra special <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(optional)</span></div><p class="hint" style="margin-top:-4px">Add a little extra celebration to your flower delivery. Choose one balloon option at most.</p><div class="opts" id="addons"></div>
+          <div class="field" id="occasion-field" style="display:none"><label for="occasion">What's the occasion for the balloons? <span class="req">*</span></label><input type="text" id="occasion" maxlength="150" autocomplete="off" placeholder="Birthday, anniversary, new baby, just because…"><p class="hint">Different occasions on different deliveries? Just tell us, for example "Dec 5 birthday, Dec 12 anniversary".</p></div></div>
 
         <div class="step">
           <div class="t"><b>6</b>Who are these flowers for?</div>
@@ -241,7 +242,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=43"></script>
+<script src="js/shop.js?v=44"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -362,6 +363,7 @@
     const addTotal = adds.reduce((a, x) => a + x.price * x.n, 0);
     const total = s.price * n + addTotal;
     renderAddons();
+    $('occasion-field').style.display = SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) ? '' : 'none';
     $('price-big').textContent = n ? money(total) : money(s.price);
     $('price-per').textContent = n ? 'for ' + n + ' deliver' + (n === 1 ? 'y' : 'ies') : 'per delivery';
     $('price-note').textContent = n ? money(s.price) + ' per delivery' + (addTotal ? ' plus add-ons' : '') + ', plus sales tax.' : 'Choose your dates to see your total.';
@@ -400,6 +402,7 @@
     else if (!ZIPS[zip5()]) out.push({ id: 'zip', msg: 'Sorry, ' + zip5() + ' is outside our delivery area. For deliveries elsewhere, please email maketheirdaybouquets@gmail.com.' });
     for (const id of chosen.keys()) if (!addonDates(id).length) out.push({ id: 'addons', msg: 'Choose at least one delivery for ' + SUB_ADDONS.find(a => a.id === id).name + ', or remove it.' });
     if (isGift() && $('cert-print').checked && certWhere() === 'mail' && !v('cert-addr')) out.push({ id: 'cert-addr', msg: 'Enter your mailing address for the printed gift certificate.' });
+    if (SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) && !v('occasion')) out.push({ id: 'occasion', msg: "Tell us the occasion for your balloons." });
     if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
     if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
     if (v('cphone').replace(/\D/g, '').length < 10) out.push({ id: 'cphone', msg: 'Enter a valid phone number.' });
@@ -425,7 +428,7 @@
       size: sizeId, frequency: freqId, startDate: sdate.value, endDate: edate.value, addons: [...chosen.keys()].map(id => ({ id, dates: addonDates(id) })), palette: v('palette'),
       recipient: { name: gift ? v('rname') : v('cname'), phone: gift ? v('rphone') : v('cphone'), address1: v('addr1'), address2: v('addr2'), zip: zip5() },
       certificate: gift ? { email: $('cert-email').checked, print: $('cert-print').checked ? certWhere() : '', mailAddress: v('cert-addr') } : {},
-      instructions: v('notes'), giftMessage: gift ? v('gmsg') : '', giftFrom: gift ? v('gfrom') : '',
+      balloonOccasion: SUB_ADDONS.some(a => a.group === 'balloons' && chosen.has(a.id)) ? v('occasion') : '', instructions: v('notes'), giftMessage: gift ? v('gmsg') : '', giftFrom: gift ? v('gfrom') : '',
       customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
     };
     try {
