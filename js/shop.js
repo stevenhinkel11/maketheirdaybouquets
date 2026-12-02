@@ -154,7 +154,7 @@
   // ---- Flower subscriptions (subscriptions.html). Prices here are for display; the Worker decides the real price. Prices are per delivery. ----
   const SUB_API = CHECKOUT_API.replace(/\/checkout$/, "/subscription-checkout");
   const SUB_SIZES = [
-    { id: "sweet-posy", name: "Sweet Posy", price: 5500, vase: false, blurb: "Hand tied", image: "assets/img/wildflower-deck.jpg", image800: "assets/img/800/wildflower-deck.jpg", alt: "A hand-tied seasonal bouquet" },
+    { id: "sweet-posy", name: "Sweet Posy", price: 5500, vase: false, blurb: "A sweet seasonal arrangement hand tied and wrapped with a ribbon. Ready for a vase upon delivery.", image: "assets/img/wildflower-deck.jpg", image800: "assets/img/800/wildflower-deck.jpg", alt: "A hand-tied seasonal bouquet" },
     { id: "the-classic", name: "The Classic", price: 7500, vase: true, blurb: "A beautiful, full, seasonal arrangement, vase included", image: "assets/img/pink-white-bouquet.jpg", image800: "assets/img/800/pink-white-bouquet.jpg", alt: "A seasonal bouquet of roses and blooms" },
     { id: "the-grand", name: "The Grand", price: 10000, vase: true, blurb: "Lush and abundant, vase included", image: "assets/img/7165.jpg", image800: "assets/img/800/7165.jpg", alt: "A lush seasonal arrangement in a vase" },
     { id: "the-luxe", name: "The Luxe", price: 20000, vase: true, blurb: "Our showstopper, designed to wow, vase included", image: "assets/img/spanish-sunset.jpg", image800: "assets/img/800/spanish-sunset.jpg", alt: "A grand seasonal arrangement with calla lilies and roses" }
