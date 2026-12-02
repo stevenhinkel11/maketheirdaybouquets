@@ -176,6 +176,17 @@
           <div id="gift-fields" style="display:none;gap:16px">
             <div class="field"><label for="gmsg">Card message (optional)</label><textarea id="gmsg" maxlength="250" placeholder="We'll include this on a card with the first delivery."></textarea></div>
             <div class="field"><label for="gfrom">Card is from (optional)</label><input type="text" id="gfrom" maxlength="60" autocomplete="off"></div>
+            <div class="field">
+              <label>Gift certificate (optional)</label>
+              <p class="hint">Something to hand over when you give this gift. Choose one or both.</p>
+              <label class="same"><input type="checkbox" id="cert-email"> Email me a printable gift certificate</label>
+              <label class="same"><input type="checkbox" id="cert-print"> Make Their Day Bouquets prints one for me</label>
+              <div id="cert-print-opts" style="display:none;gap:10px;padding-left:28px">
+                <label class="same"><input type="radio" name="cert-where" value="with-delivery" checked> Bring it with the first delivery</label>
+                <label class="same"><input type="radio" name="cert-where" value="mail"> Mail it to me</label>
+                <div class="field" id="cert-addr-wrap" style="display:none"><label for="cert-addr">Your mailing address <span class="req">*</span></label><input type="text" id="cert-addr" maxlength="160" autocomplete="off" placeholder="Street, city, state, ZIP"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -212,7 +223,7 @@
     <details><summary>Will I get the same flowers every time?</summary><p>No. Your flowers change with the seasons and with what looks best at the market that week, so every delivery is different.</p></details>
     <details><summary>When will my flowers arrive?</summary><p>You choose your first and last delivery dates, and I deliver on your schedule (weekly, every other week or monthly) on the same day of the week. We deliver any day of the week.</p></details>
     <details><summary>Where do you deliver?</summary><p>Anywhere between Boulder Creek and Aptos in Santa Cruz County, CA.</p></details>
-    <details><summary>Can I give a subscription as a gift?</summary><p>Yes! Choose "A gift" in step 6, enter the recipient's name, phone and address, and add a card message. You pay, and they enjoy the flowers.</p></details>
+    <details><summary>Can I give a subscription as a gift?</summary><p>Yes! Choose "A gift" in step 6, enter the recipient's name, phone and address, and add a card message. You can also get a gift certificate: a printable one by email, a printed one that we bring with the first delivery or mail to you, or both. You pay, and they enjoy the flowers.</p></details>
     <details><summary>How does payment work?</summary><p>You pay once, up front, for all of your deliveries (plus sales tax). There's no recurring billing to cancel.</p></details>
     <details><summary>Can I change a date or skip a delivery?</summary><p>Just reply to your confirmation email, or write to <a href="mailto:maketheirdaybouquets@gmail.com" style="color:var(--marigold-dk)">maketheirdaybouquets@gmail.com</a>, and we'll work it out together.</p></details>
   </section>
@@ -228,7 +239,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=40"></script>
+<script src="js/shop.js?v=41"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_ADDONS, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -287,6 +298,13 @@
 
   // ---- who ----
   const isGift = () => document.querySelector('input[name=who]:checked').value === 'gift';
+  const certWhere = () => document.querySelector('input[name=cert-where]:checked').value;
+  function certUi() {
+    $('cert-print-opts').style.display = $('cert-print').checked ? 'grid' : 'none';
+    $('cert-addr-wrap').style.display = $('cert-print').checked && certWhere() === 'mail' ? '' : 'none';
+  }
+  $('cert-print').addEventListener('change', certUi);
+  document.querySelectorAll('input[name=cert-where]').forEach(r => r.addEventListener('change', certUi));
   document.querySelectorAll('input[name=who]').forEach(r => r.addEventListener('change', () => {
     $('recipient-fields').style.display = isGift() ? 'grid' : 'none';
     $('gift-fields').style.display = isGift() ? 'grid' : 'none';
@@ -373,6 +391,7 @@
     if (!zip5()) out.push({ id: 'zip', msg: 'Enter the delivery ZIP code.' });
     else if (!ZIPS[zip5()]) out.push({ id: 'zip', msg: 'Sorry, ' + zip5() + ' is outside our delivery area. For deliveries elsewhere, please email maketheirdaybouquets@gmail.com.' });
     for (const id of chosen.keys()) if (!addonDates(id).length) out.push({ id: 'addons', msg: 'Choose at least one delivery for ' + SUB_ADDONS.find(a => a.id === id).name + ', or remove it.' });
+    if (isGift() && $('cert-print').checked && certWhere() === 'mail' && !v('cert-addr')) out.push({ id: 'cert-addr', msg: 'Enter your mailing address for the printed gift certificate.' });
     if (!v('cname')) out.push({ id: 'cname', msg: 'Enter your name.' });
     if (!/^\S+@\S+\.\S+$/.test(v('cemail'))) out.push({ id: 'cemail', msg: 'Enter a valid email address.' });
     if (v('cphone').replace(/\D/g, '').length < 10) out.push({ id: 'cphone', msg: 'Enter a valid phone number.' });
@@ -397,6 +416,7 @@
     const body = {
       size: sizeId, frequency: freqId, startDate: sdate.value, endDate: edate.value, addons: [...chosen.keys()].map(id => ({ id, dates: addonDates(id) })), palette: v('palette'),
       recipient: { name: gift ? v('rname') : v('cname'), phone: gift ? v('rphone') : v('cphone'), address1: v('addr1'), address2: v('addr2'), zip: zip5() },
+      certificate: gift ? { email: $('cert-email').checked, print: $('cert-print').checked ? certWhere() : '', mailAddress: v('cert-addr') } : {},
       instructions: v('notes'), giftMessage: gift ? v('gmsg') : '', giftFrom: gift ? v('gfrom') : '',
       customer: { name: v('cname'), email: v('cemail'), phone: v('cphone') }
     };

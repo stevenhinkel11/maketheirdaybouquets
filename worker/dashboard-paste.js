@@ -410,12 +410,17 @@ function validateSubscriptionOrder(b, now = new Date()) {
   const cname = clean(c.name, 80); if (!cname) return { error: "Please enter your name." };
   const cemail = clean(c.email, 120); if (!/^\S+@\S+\.\S+$/.test(cemail)) return { error: "Please enter a valid email address." };
   const cphone = normalizePhone(c.phone); if (!cphone) return { error: "Please enter a valid phone number for you." };
+  // Optional gift certificate: emailed to the buyer to print, and/or printed by us (delivered with the first flowers, or mailed to the buyer).
+  const cr = b.certificate || {};
+  const cert = { email: !!cr.email, print: cr.print === "with-delivery" || cr.print === "mail" ? cr.print : "", mailAddress: "" };
+  if (cert.print === "mail") { cert.mailAddress = clean(cr.mailAddress, 160); if (!cert.mailAddress) return { error: "Please enter the mailing address for your printed gift certificate." }; }
   return { order: {
     kind: "subscription", size: b.size, sizeLabel: size.label, vase: size.vase, unit: size.price, frequency: b.frequency, frequencyLabel: freq.label,
     startDate: dates[0], endDate: dates[dates.length - 1], count: dates.length, addons,
     recipient: { name: rname, phone: rphone, address1, address2: clean(r.address2, 80), zip, city: ZIPS[zip] },
     customer: { name: cname, email: cemail, phone: cphone },
-    palette: clean(b.palette, 200), instructions: clean(b.instructions, 200), giftMessage: clean(b.giftMessage, 250), giftFrom: clean(b.giftFrom, 60)
+    palette: clean(b.palette, 200), instructions: clean(b.instructions, 200), giftMessage: clean(b.giftMessage, 250), giftFrom: clean(b.giftFrom, 60),
+    certificate: cert
   } };
 }
 
@@ -435,9 +440,10 @@ async function createSubscriptionPaymentLink(env, o) {
   for (const ad of o.addons) order.line_items.push(line(ad.label + (ad.all ? " with every delivery" : " for " + ad.dates.map(mdy).join(", ")), ad.unit, ad.dates.length,
     ad.all ? "ADD-ON for every delivery of this subscription" : ("ADD-ON for these deliveries only: " + ad.dates.join(", "))));
   const md = {
-    sub_plan: plan + " · " + o.count + " deliveries", sub_dates: o.startDate + " to " + o.endDate,
+    sub_plan: plan + " · " + o.count + " deliveries · " + o.startDate + " to " + o.endDate,
     recipient: o.recipient.name + ", " + o.recipient.phone, address: where, sub_palette: o.palette,
-    gift_message: o.giftMessage ? o.giftMessage + (o.giftFrom ? " (from " + o.giftFrom + ")" : "") : "", delivery_notes: o.instructions,
+    gift_message: o.giftMessage ? o.giftMessage + (o.giftFrom ? " (from " + o.giftFrom + ")" : "") : (o.giftFrom ? "From " + o.giftFrom : ""), delivery_notes: o.instructions,
+    gift_cert: [o.certificate.email ? "email" : "", o.certificate.print === "with-delivery" ? "print: deliver with first flowers" : o.certificate.print === "mail" ? "print: mail to " + o.certificate.mailAddress : ""].filter(Boolean).join("; "),
     buyer_name: o.customer.name, buyer_phone: o.customer.phone, buyer_email: o.customer.email
   };
   for (const [k, v] of Object.entries(md)) if (v) order.metadata[k] = String(v).slice(0, 250);
@@ -733,7 +739,27 @@ ${items.some(i => /^Refundable deposit/i.test(i.name)) ? `<p style="margin:18px 
 
 /* ---------- subscription order emails ---------- */
 const subFreq = m => { const t = String((m && m.sub_plan) || "").split(" · ")[0].split(", ").slice(1).join(", ").toLowerCase(); return Object.keys(SUB_FREQ).find(k => SUB_FREQ[k].label.toLowerCase() === t) || "weekly"; };
-const subSchedule = m => { const [a, b] = String(m.sub_dates || "").split(" to "); return subscriptionDates(a, b, subFreq(m)); };
+const subSchedule = m => { const [a, b] = String(m.sub_plan || "").split(" · ")[2] ? String(m.sub_plan).split(" · ")[2].split(" to ") : []; return subscriptionDates(a, b, subFreq(m)); };
+const subPlanText = m => String((m && m.sub_plan) || "").split(" · ").slice(0, 2).join(" · ");
+const subRecipientName = m => { const x = String((m && m.recipient) || ""); const k = x.lastIndexOf(", +"); return k > 0 ? x.slice(0, k) : x; };
+const prettyShort = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "") ? new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(ymd + "T12:00:00Z")) : "";
+
+/** A printable gift certificate card (inline styles, so it prints from an email). */
+function certificateHtml(m, dates) {
+  const plan = subPlanText(m).replace(" · ", " · ");
+  const first = dates[0], last = dates[dates.length - 1];
+  return `<table role="presentation" style="width:100%;border-collapse:separate;border:3px double #b9700f;border-radius:6px;background:#fffdf8;margin:12px 0"><tr><td style="padding:30px 26px;text-align:center">
+<div style="font:600 11px Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#b9700f">Make Their Day Bouquets</div>
+<div style="font:italic 38px Georgia,serif;margin:10px 0 2px;color:#2b2a26">Gift Certificate</div>
+<div style="font:italic 20px Georgia,serif;color:#7a7468;margin-bottom:18px">A flower subscription, just for you</div>
+<div style="font:600 11px Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7a7468">For</div>
+<div style="font:italic 30px Georgia,serif;margin:2px 0 16px">${esc(subRecipientName(m))}</div>
+<div style="font:16px/1.6 Arial,sans-serif;color:#4a4740">${esc(plan)}<br>${dates.length} delivery${dates.length === 1 ? "" : " deliveries"} of fresh, seasonal flowers<br>${first ? esc(prettyShort(first)) + (dates.length > 1 ? " &ndash; " + esc(prettyShort(last)) : "") : ""}</div>
+${m.gift_message ? `<div style="font:italic 19px/1.5 Georgia,serif;margin:18px auto 0;max-width:420px;color:#2b2a26">&ldquo;${esc(m.gift_message)}&rdquo;</div>` : ""}
+<div style="font:13px/1.6 Arial,sans-serif;color:#7a7468;margin-top:20px">Your flowers will arrive at your door on each delivery date. Nothing more to do!<br>Questions? maketheirdaybouquets@gmail.com</div>
+</td></tr></table>`;
+}
+const certText = (m, dates) => ["GIFT CERTIFICATE", "A flower subscription for " + subRecipientName(m), subPlanText(m) + ", " + dates.length + " deliveries", dates.length ? prettyShort(dates[0]) + (dates.length > 1 ? " - " + prettyShort(dates[dates.length - 1]) : "") : "", m.gift_message ? '"' + m.gift_message + '"' : ""].filter(Boolean).join("\n");
 
 function buildSubscriptionEmail(order, payment) {
   const m = order.metadata || {};
@@ -741,7 +767,7 @@ function buildSubscriptionEmail(order, payment) {
   const dates = subSchedule(m);
   const maps = m.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(m.address) : "";
   const receipt = payment && payment.receipt_url;
-  const subject = "New SUBSCRIPTION · " + (m.sub_plan || "plan") + (m.buyer_name ? " · " + m.buyer_name : "");
+  const subject = "New SUBSCRIPTION · " + (subPlanText(m) || "plan") + (m.buyer_name ? " · " + m.buyer_name : "");
   const row = (k, v, raw) => v ? `<tr><td style="padding:6px 14px 6px 0;color:#7a7468;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:6px 0;color:#2b2a26">${raw ? v : esc(v)}</td></tr>` : "";
   const h = t => `<h2 style="font:600 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9700f;margin:26px 0 6px">${esc(t)}</h2>`;
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f6f0e6;padding:22px 12px;font:15px/1.5 Arial,sans-serif;color:#2b2a26">
@@ -750,10 +776,11 @@ function buildSubscriptionEmail(order, payment) {
 <div style="color:#7a7468;margin-bottom:6px">Paid in full through the website (${dates.length} deliveries).</div>
 ${h("Subscription")}
 <table style="border-collapse:collapse;width:100%">
-${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}
+${row("Plan", subPlanText(m))}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}
 ${row("Address", m.address ? `${esc(m.address)}${maps ? ` &nbsp;<a href="${esc(maps)}" style="color:#b9700f">Map</a>` : ""}` : "", true)}
 ${row("Card message", m.gift_message)}${row("Delivery notes", m.delivery_notes)}
 </table>
+${m.gift_cert ? h("Gift certificate") + `<p style="background:#fdf3e1;border-left:4px solid #d98a1f;padding:10px 12px;border-radius:4px;margin:0 0 8px"><strong>The customer asked for a gift certificate:</strong> ${esc(m.gift_cert)}.${/print/.test(m.gift_cert) ? " Print this one" + (/deliver with first/.test(m.gift_cert) ? " and bring it with the first delivery (" + esc(prettyDate(dates[0])) + ")." : " and mail it to them.") : ""}</p>` + certificateHtml(m, dates) : ""}
 ${h("Delivery dates")}
 <p style="margin:0;line-height:1.9">${dates.map((d, i) => `${i + 1}. ${esc(prettyDate(d))}`).join("<br>")}</p>
 ${h("Order")}
@@ -772,8 +799,9 @@ ${row("Email", m.buyer_email ? `<a href="mailto:${esc(m.buyer_email)}" style="co
 ${receipt ? `<p style="margin-top:22px"><a href="${esc(receipt)}" style="color:#b9700f">View the Square receipt</a></p>` : ""}
 <p style="color:#9a948a;font-size:12px;margin-top:22px">Order ${esc(order.id || "")}</p>
 </div></body></html>`;
-  const text = ["NEW SUBSCRIPTION (paid in full through the website)", "", "Plan: " + (m.sub_plan || ""), m.sub_palette ? "Color palette: " + m.sub_palette : "", "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+  const text = ["NEW SUBSCRIPTION (paid in full through the website)", "", "Plan: " + (subPlanText(m) || ""), m.sub_palette ? "Color palette: " + m.sub_palette : "", "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
     m.gift_message ? "Card message: " + m.gift_message : "", m.delivery_notes ? "Delivery notes: " + m.delivery_notes : "",
+    m.gift_cert ? "\nGIFT CERTIFICATE REQUESTED: " + m.gift_cert + "\n" + certText(m, dates) : "",
     "", "DELIVERY DATES", ...dates.map((d, i) => (i + 1) + ". " + prettyDate(d)),
     "", "ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
     "", "ORDERED BY", "Name: " + (m.buyer_name || ""), "Phone: " + (m.buyer_phone || ""), "Email: " + (m.buyer_email || ""),
@@ -799,8 +827,10 @@ function buildSubscriptionCustomerEmail(order, payment) {
 <p style="margin:0 0 18px;color:#4a4740">Your flower subscription is confirmed. Fresh, seasonal flowers are on their way. Here's what we have:</p>
 ${hd("Your subscription")}
 <table style="border-collapse:collapse;width:100%">
-${row("Plan", m.sub_plan)}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}${row("Address", m.address)}${row("Card message", m.gift_message)}
+${row("Plan", subPlanText(m))}${row("Color palette", m.sub_palette)}${row("Deliver to", m.recipient)}${row("Address", m.address)}${row("Card message", m.gift_message)}
 </table>
+${/email/.test(m.gift_cert || "") ? hd("Your gift certificate") + `<p style="margin:0;color:#4a4740">Print this email, or save it as a PDF, to give as a gift.</p>` + certificateHtml(m, dates) : ""}
+${/print:/.test(m.gift_cert || "") ? `<p style="background:#fdf3e1;border-left:4px solid #d98a1f;padding:10px 12px;border-radius:4px;margin:16px 0 0">${/deliver with first/.test(m.gift_cert) ? "We'll bring a printed gift certificate with the first delivery." : "We'll mail a printed gift certificate to you."}</p>` : ""}
 ${hd("Your delivery dates")}
 <p style="margin:0;line-height:1.9">${dates.map((d, i) => `${i + 1}. ${esc(prettyDate(d))}`).join("<br>")}</p>
 ${hd("Your order")}
@@ -815,7 +845,9 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
 </div>
 <div style="background:#f6f0e6;text-align:center;padding:16px 20px;font-size:12px;color:#7a7468">Santa Cruz County, CA &middot; <a href="https://maketheirdaybouquets.com" style="color:#b9700f;text-decoration:none">maketheirdaybouquets.com</a> &middot; <a href="https://www.instagram.com/maketheirdaybouquets/" style="color:#b9700f;text-decoration:none">@maketheirdaybouquets</a></div>
 </div></body></html>`;
-  const text = ["Thank you, " + first + "!", "", "Your flower subscription is confirmed.", "", "Plan: " + (m.sub_plan || ""), "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+  const text = ["Thank you, " + first + "!", "", "Your flower subscription is confirmed.", "", "Plan: " + (subPlanText(m) || ""), "Deliver to: " + (m.recipient || ""), "Address: " + (m.address || ""),
+    /email/.test(m.gift_cert || "") ? "\nYOUR GIFT CERTIFICATE (print this email or save it as a PDF)\n" + certText(m, dates) : "",
+    /print:/.test(m.gift_cert || "") ? (/deliver with first/.test(m.gift_cert) ? "We'll bring a printed gift certificate with the first delivery." : "We'll mail a printed gift certificate to you.") : "",
     "", "YOUR DELIVERY DATES", ...dates.map((d, i) => (i + 1) + ". " + prettyDate(d)),
     "", "YOUR ORDER", ...items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), tax ? "Tax: " + usd(tax) : "", "Total paid: " + usd(total),
     "", "Square will send you a separate receipt. Need to change something? Just reply to this email.", "", "With love,", "Make Their Day Bouquets"].filter(l => l !== "").join("\n");

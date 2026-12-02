@@ -288,8 +288,19 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
   t('subscription metadata has at most 10 keys and the buyer email', Object.keys(o.metadata).length <= 10 && o.metadata.buyer_email === 'sam@example.com' && /4 deliveries/.test(o.metadata.sub_plan));
   t('subscription has order-level tax', o.taxes[0].scope === 'ORDER'); }
 { const ord = { id: 'SUB1', line_items: [{ name: 'Flower subscription: The Classic, weekly (4 deliveries, Sat, Nov 14 to Sat, Dec 5, vase included)', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
-    metadata: { sub_plan: 'The Classic, weekly · 4 deliveries', sub_dates: '2026-11-14 to 2026-12-05', recipient: 'Pat, +18315550123', address: '1 Main St, Santa Cruz, CA 95060', buyer_name: 'Sam Lee', buyer_email: 'sam@example.com', buyer_phone: '+18315550100' }, total_tax_money: { amount: 2706 }, total_money: { amount: 32706 } };
+    metadata: { sub_plan: 'The Classic, weekly · 4 deliveries · 2026-11-14 to 2026-12-05', recipient: 'Pat, +18315550123', address: '1 Main St, Santa Cruz, CA 95060', buyer_name: 'Sam Lee', buyer_email: 'sam@example.com', buyer_phone: '+18315550100' }, total_tax_money: { amount: 2706 }, total_money: { amount: 32706 } };
   const e = buildSubscriptionEmail(ord, null); t('owner subscription email lists every delivery date', /1\. Saturday, November 14, 2026/.test(e.text) && /4\. Saturday, December 5, 2026/.test(e.text) && /SUBSCRIPTION/.test(e.subject));
   const c = buildSubscriptionCustomerEmail(ord, null); t('customer subscription email greets by first name and lists dates', /Thank you, Sam!/.test(c.text) && /December 5, 2026/.test(c.html)); }
+{ const b = subBase(); b.certificate = { email: true, print: 'mail', mailAddress: '5 Oak Ave, Soquel CA' }; const r = validateSubscriptionOrder(b, before);
+  t('certificate options accepted', !r.error && r.order.certificate.email && r.order.certificate.print === 'mail');
+  calls.length = 0; await createSubscriptionPaymentLink(env, r.order); const o = calls.find(c => c.url.includes('payment-links')).body.order;
+  t('certificate choice is saved in the order and metadata stays at 10 keys', /email; print: mail to 5 Oak Ave/.test(o.metadata.gift_cert) && Object.keys(o.metadata).length <= 10); }
+{ const b = subBase(); b.certificate = { print: 'mail', mailAddress: '' }; t('mailed certificate needs an address', !!validateSubscriptionOrder(b, before).error); }
+{ const b = subBase(); t('no certificate by default', validateSubscriptionOrder(b, before).order.certificate.print === '' && !validateSubscriptionOrder(b, before).order.certificate.email); }
+{ const ord = { id: 'SUB2', line_items: [{ name: 'Flower subscription', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
+    metadata: { sub_plan: 'The Classic, weekly · 4 deliveries · 2026-11-14 to 2026-12-05', recipient: 'Pat Q, +18315550123', address: '1 Main St, Santa Cruz, CA 95060', gift_message: 'Enjoy! (from Sam)', gift_cert: 'email; print: deliver with first flowers', buyer_name: 'Sam Lee', buyer_email: 'sam@example.com', buyer_phone: '+18315550100' }, total_money: { amount: 32706 } };
+  const o = buildSubscriptionEmail(ord, null); t('owner email shows a printable certificate and what to do with it', /Gift Certificate/.test(o.html) && /Pat Q/.test(o.html) && /bring it with the first delivery/.test(o.html) && /GIFT CERTIFICATE REQUESTED/.test(o.text));
+  const c = buildSubscriptionCustomerEmail(ord, null); t('customer email has the certificate and the printed-copy note', /Gift Certificate/.test(c.html) && /printed gift certificate with the first delivery/.test(c.html));
+  const none = buildSubscriptionCustomerEmail({ ...ord, metadata: { ...ord.metadata, gift_cert: '' } }, null); t('no certificate when none was requested', !/Gift Certificate/.test(none.html)); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1);
