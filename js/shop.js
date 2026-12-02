@@ -161,7 +161,7 @@
   ];
   const SUB_FREQ = [{ id: "weekly", label: "Weekly", days: 7 }, { id: "biweekly", label: "Every other week", days: 14 }, { id: "monthly", label: "Monthly", months: 1 }];
   const SUB_ADDONS = [
-    { id: "chocolates", name: "Chocolates", note: "with every delivery", price: 1200 },
+    { id: "chocolates", name: "Donnelly's Chocolates", note: "12 piece box from award-winning local Donnelly's Chocolates, with every delivery", price: 5000 },
     { id: "balloons", name: "Balloons", note: "with every delivery", price: 1500 }
   ];
   const SUB_RULES = { maxDeliveries: 52, maxSpanDays: 400 };

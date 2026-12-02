@@ -350,7 +350,7 @@ const SUB_SIZES = {
   "the-luxe":    { label: "The Luxe",    price: 20000, vase: true }
 };
 const SUB_ADDONS = {   // per delivery
-  "chocolates": { label: "Chocolates", price: 1200 },
+  "chocolates": { label: "Donnelly's Chocolates (12 piece box)", price: 5000 },
   "balloons":   { label: "Balloons",   price: 1500 }
 };
 const SUB_FREQ = { "weekly": { label: "Weekly", days: 7 }, "biweekly": { label: "Every other week", days: 14 }, "monthly": { label: "Monthly", months: 1 } };

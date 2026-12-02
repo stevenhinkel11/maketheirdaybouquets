@@ -280,7 +280,7 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
 { const b = subBase(); b.addons = ['chocolates', 'balloons', 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
   const o = calls.find(c => c.url.includes('payment-links')).body.order;
   t('subscription line is price x deliveries', o.line_items[0].base_price_money.amount === 7500 && o.line_items[0].quantity === '4');
-  t('each add-on is its own line, once per delivery, no duplicates', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 1200 && o.line_items[2].base_price_money.amount === 1500);
+  t('each add-on is its own line, once per delivery, no duplicates', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5000 && o.line_items[2].base_price_money.amount === 1500);
   t('subscription metadata has at most 10 keys and the buyer email', Object.keys(o.metadata).length <= 10 && o.metadata.buyer_email === 'sam@example.com' && /4 deliveries/.test(o.metadata.sub_plan));
   t('subscription has order-level tax', o.taxes[0].scope === 'ORDER'); }
 { const ord = { id: 'SUB1', line_items: [{ name: 'Flower subscription: The Classic, weekly (4 deliveries, Sat, Nov 14 to Sat, Dec 5, vase included)', quantity: '4', gross_sales_money: { amount: 30000 }, total_money: { amount: 32706 } }],
