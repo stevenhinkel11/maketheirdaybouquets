@@ -52,7 +52,7 @@
   .hero h1{font:italic 400 clamp(52px,12vw,180px)/.92 'Playfair Display',Georgia,serif}
   .hero p{margin-top:28px;line-height:2;font:500 12px 'Work Sans',system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase}
 
-  .quad{display:grid;grid-template-columns:repeat(3,1fr);max-width:1200px;margin:0 auto;gap:clamp(10px,1.6vw,22px);padding:clamp(40px,6vw,90px) var(--gutter) 0;align-items:start}
+  .quad{scroll-margin-top:50px;display:grid;grid-template-columns:repeat(3,1fr);max-width:1200px;margin:0 auto;gap:clamp(10px,1.6vw,22px);padding:clamp(40px,6vw,90px) var(--gutter) 0;align-items:start}
   .quad figure{aspect-ratio:3/4;overflow:hidden;background:var(--paper)}
   .quad .cell{margin-top:clamp(30px,5vw,80px);text-align:center}
   .quad .cell:first-child{margin-top:0}
@@ -245,7 +245,7 @@
   </div>
 </section>
 
-<section class="quad">
+<section class="quad" id="shop">
   <div class="cell rv">
     <figure><img data-n="2" src="assets/img/7166.jpg" srcset="assets/img/800/7166.jpg 800w, assets/img/1200/7166.jpg 1200w, assets/img/7166.jpg 1600w" sizes="(max-width:720px) 50vw, 40vw" loading="lazy" alt="Overhead view of a bouquet with peach roses and daisies"></figure>
     <div class="pname">Golden Hour, Hand Wrapped</div>
@@ -437,5 +437,6 @@
     if (location.hash === '#cart') open();
   })();
 </script>
+<script src="js/menu.js?v=1"></script>
 </body>
 </html>
