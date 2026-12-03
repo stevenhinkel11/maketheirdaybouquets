@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Flowers A La Carte — Make Their Day Bouquets</title>
+<meta name="description" content="Build your wedding flowers a la carte: bouquets, boutonnieres, ceremony flowers and centerpieces from Make Their Day Bouquets. Get an estimate and send us your inquiry.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shop.css?v=8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6H2MVG9VS3"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6H2MVG9VS3');
+</script>
+<style>
+  main.wed{max-width:1100px;margin:0 auto;padding:clamp(28px,4vw,56px) var(--gutter) 80px}
+  .wed h1{font-size:clamp(38px,5vw,58px);margin-bottom:8px}
+  .wed .lede{max-width:640px;color:#4a4740;margin-bottom:34px}
+  .wgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:48px;align-items:start}
+  @media(max-width:860px){.wgrid{grid-template-columns:1fr;gap:32px}}
+  .cat h2{font:italic 500 clamp(26px,3vw,34px)/1.1 var(--serif);margin:34px 0 4px}
+  .cat:first-child h2{margin-top:0}
+  .cat .cnote{font-size:14px;color:var(--muted);margin-bottom:6px}
+  .item{display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center;padding:16px 0;border-bottom:1px solid rgba(43,42,38,.12)}
+  .item .nm{font:500 22px/1.15 var(--serif)}
+  .item .ds{font-size:14px;color:var(--muted)}
+  .item .pr{font-size:15px;margin-top:2px}
+  .qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:#fbf8f2}
+  .qty button{width:38px;height:38px;border:0;background:none;font:400 20px var(--sans);cursor:pointer;border-radius:999px}
+  .qty button:hover{color:var(--marigold-dk)}
+  .qty output{min-width:28px;text-align:center;font-size:16px}
+  .sum{position:sticky;top:76px;background:#fbf8f2;border:1.5px solid var(--line);border-radius:8px;padding:22px}
+  @media(max-width:860px){.sum{position:static}}
+  .sum h2{font:italic 500 28px/1.1 var(--serif);margin-bottom:12px}
+  .sum .empty{color:var(--muted);font-size:15px;padding:6px 0 14px}
+  .sum ul{list-style:none;padding:0;display:grid;gap:8px;margin-bottom:14px;font-size:15px}
+  .sum li{display:flex;justify-content:space-between;gap:12px}
+  .sum .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;margin-bottom:6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .sum .tot b{font:500 28px var(--sans);letter-spacing:0}
+  .sum .fine{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:16px}
+  .sum form{gap:12px}
+  .sum .btn{width:100%}
+  .msg{font-size:15px;margin-top:12px}.msg.err{color:#a3321f}
+  .done{background:#fff;border:1.5px solid var(--marigold);border-radius:8px;padding:22px;font-size:16px}
+  .done h2{font:italic 500 28px/1.1 var(--serif);margin-bottom:8px}
+  .hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">Make Their Day Bouquets</a>
+  <div class="nav"><a href="./">Home</a><a href="events.html">Events</a></div>
+</header>
+
+<main class="wed">
+  <h1>Wedding Flowers, A La Carte</h1>
+  <p class="lede">Build your wedding flowers one piece at a time. Choose what you need and see your estimated total as you go, then send it to us as an inquiry. Final pricing depends on your flowers, colors and design, and nothing is charged online.</p>
+
+  <div class="wgrid">
+    <div id="menu"></div>
+
+    <aside class="sum" id="sum">
+      <div id="sumbody">
+        <h2>Your Wedding Flowers</h2>
+        <div id="lines"><p class="empty">Nothing added yet. Use the + buttons to start building.</p></div>
+        <div class="tot"><span>Estimated total</span><b id="total">$0</b></div>
+        <p class="fine">An estimate only. Delivery, setup and tax are quoted separately, and we'll confirm everything with you.</p>
+        <form id="inq" novalidate>
+          <div class="field"><label for="wname">Your name <span class="req">*</span></label><input type="text" id="wname" autocomplete="name" required></div>
+          <div class="field"><label for="wemail">Email <span class="req">*</span></label><input type="email" id="wemail" autocomplete="email" required></div>
+          <div class="field"><label for="wphone">Phone</label><input type="tel" id="wphone" autocomplete="tel"></div>
+          <div class="field"><label for="wdate">Wedding date <span class="req">*</span></label><input type="date" id="wdate" required></div>
+          <div class="field"><label for="wvenue">Venue or location</label><input type="text" id="wvenue"></div>
+          <div class="field"><label for="wnotes">Colors, style, anything else</label><textarea id="wnotes" rows="3"></textarea></div>
+          <input class="hp" type="text" id="wweb" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn" type="submit" id="send">Send my inquiry</button>
+          <p class="msg" id="msg" role="status"></p>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <span>© <span id="yr"></span> Make Their Day Bouquets</span>
+  <span><a href="mailto:maketheirdaybouquets@gmail.com">maketheirdaybouquets@gmail.com</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy</a></span>
+</footer>
+
+<script src="js/shop.js?v=47"></script>
+<script>
+(function () {
+  var WEDDING_API = MTD.CHECKOUT_API.replace(/\/checkout$/, "/wedding-inquiry");
+  // Display prices only (cents). The Worker holds the same list and recomputes the total.
+  var MENU = [
+    { cat: "Wedding Party", items: [
+      { id: "bridal-bouquet", name: "Bridal Bouquet", price: 15000 },
+      { id: "bridesmaid-bouquet", name: "Bridesmaid Bouquet", price: 7000 },
+      { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 },
+      { id: "boutonniere", name: "Boutonniere", price: 1500 },
+      { id: "corsage", name: "Corsage", price: 2500 },
+      { id: "flower-crown", name: "Flower Crown", price: 6500 },
+      { id: "flower-girl", name: "Flower Girl Petals or Mini Bouquet", price: 3500 }
+    ]},
+    { cat: "Ceremony", items: [
+      { id: "arch-piece", name: "Arch Arrangement", desc: "Per piece", price: 15000 },
+      { id: "aisle-arrangement", name: "Aisle Arrangement", price: 12500 },
+      { id: "ceremony-urn", name: "Ceremony Urn", price: 12500 },
+      { id: "welcome-sign", name: "Welcome Sign Flowers", price: 9500 }
+    ]},
+    { cat: "Reception", items: [
+      { id: "bud-vase", name: "Bud Vase", price: 1200 },
+      { id: "centerpiece-small", name: "Small Centerpiece", price: 4000 },
+      { id: "centerpiece-large", name: "Large Centerpiece", price: 9000 },
+      { id: "table-garland", name: "Greenery Table Runner", desc: "Per table", price: 3500 },
+      { id: "cake-flowers", name: "Cake Flowers", price: 6500 }
+    ]}
+  ];
+  var qty = {}, byId = {};
+  var money = function (c) { var d = c / 100; return "$" + (d % 1 ? d.toFixed(2) : d.toLocaleString("en-US")); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var menu = document.getElementById("menu");
+  menu.innerHTML = MENU.map(function (c) {
+    return '<section class="cat"><h2>' + esc(c.cat) + "</h2>" + c.items.map(function (i) {
+      byId[i.id] = i; qty[i.id] = 0;
+      return '<div class="item"><div><div class="nm">' + esc(i.name) + "</div>" + (i.desc ? '<div class="ds">' + esc(i.desc) + "</div>" : "") +
+        '<div class="pr">' + money(i.price) + '</div></div><div class="qty" data-id="' + i.id + '"><button type="button" data-d="-1" aria-label="Remove one ' + esc(i.name) + '">&minus;</button><output id="q-' + i.id + '">0</output><button type="button" data-d="1" aria-label="Add one ' + esc(i.name) + '">+</button></div></div>';
+    }).join("") + "</section>";
+  }).join("");
+  function render() {
+    var lines = "", total = 0;
+    Object.keys(qty).forEach(function (id) {
+      document.getElementById("q-" + id).textContent = qty[id];
+      if (qty[id]) { var t = qty[id] * byId[id].price; total += t; lines += "<li><span>" + esc(byId[id].name) + " &times; " + qty[id] + "</span><span>" + money(t) + "</span></li>"; }
+    });
+    document.getElementById("lines").innerHTML = lines ? "<ul>" + lines + "</ul>" : '<p class="empty">Nothing added yet. Use the + buttons to start building.</p>';
+    document.getElementById("total").textContent = money(total);
+  }
+  menu.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-d]"); if (!b) return;
+    var id = b.parentNode.getAttribute("data-id");
+    qty[id] = Math.max(0, Math.min(99, qty[id] + Number(b.getAttribute("data-d"))));
+    render();
+  });
+  document.getElementById("wdate").min = MTD.ptNow().date;
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  var msg = document.getElementById("msg");
+  document.getElementById("inq").addEventListener("submit", function (e) {
+    e.preventDefault(); msg.className = "msg"; msg.textContent = "";
+    var items = Object.keys(qty).filter(function (id) { return qty[id] > 0; }).map(function (id) { return { id: id, qty: qty[id] }; });
+    var v = function (id) { return document.getElementById(id).value.trim(); };
+    if (!items.length) { msg.className = "msg err"; msg.textContent = "Please add at least one item first."; return; }
+    if (!v("wname") || !/^\S+@\S+\.\S+$/.test(v("wemail")) || !v("wdate")) { msg.className = "msg err"; msg.textContent = "Please add your name, a valid email and your wedding date."; return; }
+    var btn = document.getElementById("send"); btn.disabled = true; btn.textContent = "Sending…";
+    fetch(WEDDING_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      items: items, name: v("wname"), email: v("wemail"), phone: v("wphone"), date: v("wdate"), venue: v("wvenue"), notes: v("wnotes"), website: v("wweb") }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.j.error || "fail");
+        document.getElementById("sumbody").innerHTML = '<div class="done"><h2>Thank you!</h2><p>Your inquiry is on its way. We\'ll be in touch soon with a personal quote. A copy has been sent to ' + esc(v("wemail")) + ".</p></div>";
+      })
+      .catch(function (err) { btn.disabled = false; btn.textContent = "Send my inquiry"; msg.className = "msg err"; msg.textContent = (err && err.message && err.message !== "fail" && err.message !== "Failed to fetch") ? err.message : "Sorry, that didn't go through. Please try again or email maketheirdaybouquets@gmail.com."; });
+  });
+  render();
+})();
+</script>
+<script src="js/menu.js?v=2"></script>
+</body>
+</html>

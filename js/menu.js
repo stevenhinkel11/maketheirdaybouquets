@@ -8,6 +8,7 @@
     ["Home", "./"],
     ["Bouquets", "./#shop"],
     ["Events", "events.html"],
+    ["Weddings", "wedding.html"],
     ["Subscriptions", "subscriptions.html"],
     ["Custom Orders", "order.html?type=custom"]
   ];

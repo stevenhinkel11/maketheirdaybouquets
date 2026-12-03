@@ -872,6 +872,76 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
   return { subject, html, text };
 }
 
+/* ---------- Wedding a la carte inquiries ---------- */
+// Same list and prices as wedding.html. Prices are an estimate; the Worker recomputes the total from this list.
+const WEDDING_MENU = [
+  { cat: "Wedding Party", items: [
+    { id: "bridal-bouquet", name: "Bridal Bouquet", price: 15000 }, { id: "bridesmaid-bouquet", name: "Bridesmaid Bouquet", price: 7000 },
+    { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 }, { id: "boutonniere", name: "Boutonniere", price: 1500 },
+    { id: "corsage", name: "Corsage", price: 2500 }, { id: "flower-crown", name: "Flower Crown", price: 6500 },
+    { id: "flower-girl", name: "Flower Girl Petals or Mini Bouquet", price: 3500 } ] },
+  { cat: "Ceremony", items: [
+    { id: "arch-piece", name: "Arch Arrangement", price: 15000 }, { id: "aisle-arrangement", name: "Aisle Arrangement", price: 12500 },
+    { id: "ceremony-urn", name: "Ceremony Urn", price: 12500 }, { id: "welcome-sign", name: "Welcome Sign Flowers", price: 9500 } ] },
+  { cat: "Reception", items: [
+    { id: "bud-vase", name: "Bud Vase", price: 1200 }, { id: "centerpiece-small", name: "Small Centerpiece", price: 4000 },
+    { id: "centerpiece-large", name: "Large Centerpiece", price: 9000 }, { id: "table-garland", name: "Greenery Table Runner", price: 3500 },
+    { id: "cake-flowers", name: "Cake Flowers", price: 6500 } ] }
+];
+function validateWeddingInquiry(b) {
+  if (!b || typeof b !== "object") return { error: "Invalid request." };
+  if (b.website) return { error: "Invalid request." }; // honeypot
+  const lookup = {}; WEDDING_MENU.forEach(c => c.items.forEach(i => { lookup[i.id] = i; }));
+  const seen = {}, items = [];
+  for (const it of Array.isArray(b.items) ? b.items : []) {
+    const def = lookup[it && it.id], q = Number(it && it.qty);
+    if (!def) return { error: "One of those items isn't on our menu." };
+    if (!Number.isInteger(q) || q < 1 || q > 99) return { error: "Please check the quantities." };
+    if (seen[def.id]) return { error: "Please check the quantities." };
+    seen[def.id] = 1; items.push({ name: def.name, qty: q, unit: def.price, total: def.price * q });
+  }
+  if (!items.length) return { error: "Please add at least one item." };
+  const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+  const name = str(b.name, 100), email = str(b.email, 200), date = str(b.date, 10);
+  if (!name) return { error: "Please enter your name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Please enter a valid email address." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Please enter your wedding date." };
+  return { inquiry: { items, total: items.reduce((s, i) => s + i.total, 0), name, email, phone: str(b.phone, 40), date, venue: str(b.venue, 200), notes: str(b.notes, 2000) } };
+}
+function buildWeddingEmail(q) {
+  const rows = q.items.map(i => `<tr><td style="padding:6px 14px 6px 0">${esc(i.name)} &times; ${i.qty}</td><td style="padding:6px 0;text-align:right">${usd(i.total)}</td></tr>`).join("");
+  const info = (k, v) => v ? `<tr><td style="padding:4px 14px 4px 0;color:#7a7468;vertical-align:top">${esc(k)}</td><td style="padding:4px 0">${esc(v).replace(/\n/g, "<br>")}</td></tr>` : "";
+  const html = `<div style="font-family:Georgia,serif;color:#2b2a26;max-width:560px"><h2 style="font-weight:500">Wedding inquiry from ${esc(q.name)}</h2>
+<table style="margin-bottom:14px">${info("Email", q.email)}${info("Phone", q.phone)}${info("Wedding date", q.date)}${info("Venue", q.venue)}${info("Notes", q.notes)}</table>
+<table style="width:100%;border-top:1px solid #ddd;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Estimated total</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(q.total)}</b></td></tr></table>
+<p style="color:#7a7468;font-size:13px">Estimate only; delivery, setup and tax are not included. Reply to this email to reach ${esc(q.name)}.</p></div>`;
+  const text = ["Wedding inquiry from " + q.name, "Email: " + q.email, q.phone && "Phone: " + q.phone, "Wedding date: " + q.date, q.venue && "Venue: " + q.venue, q.notes && "Notes: " + q.notes, "",
+    ...q.items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), "Estimated total: " + usd(q.total)].filter(l => l).join("\n");
+  return { subject: "Wedding inquiry: " + q.name + " (" + q.date + ")", html, text };
+}
+function buildWeddingCustomerEmail(q) {
+  const rows = q.items.map(i => `<tr><td style="padding:6px 14px 6px 0">${esc(i.name)} &times; ${i.qty}</td><td style="padding:6px 0;text-align:right">${usd(i.total)}</td></tr>`).join("");
+  const html = `<div style="font-family:Georgia,serif;color:#2b2a26;max-width:560px"><h2 style="font-weight:500">Thank you, ${esc(q.name)}!</h2>
+<p>We received your wedding flower inquiry for ${esc(q.date)} and will be in touch soon with a personal quote.</p>
+<table style="width:100%;border-top:1px solid #ddd;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Estimated total</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(q.total)}</b></td></tr></table>
+<p style="color:#7a7468;font-size:13px">This is an estimate only. Final pricing depends on your flowers, colors and design, and delivery, setup and tax are quoted separately.</p><p>With love,<br>Make Their Day Bouquets</p></div>`;
+  const text = ["Thank you, " + q.name + "!", "We received your wedding flower inquiry for " + q.date + " and will be in touch soon with a personal quote.", "", ...q.items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), "Estimated total: " + usd(q.total), "", "This is an estimate only. Delivery, setup and tax are quoted separately.", "", "With love,", "Make Their Day Bouquets"].join("\n");
+  return { subject: "We received your wedding flower inquiry", html, text };
+}
+async function sendWeddingInquiry(env, q) {
+  if (!env.RESEND_API_KEY || !env.NOTIFY_TO) throw new Error("email not configured");
+  const mail = buildWeddingEmail(q);
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.NOTIFY_FROM || "Make Their Day Orders <onboarding@resend.dev>", to: env.NOTIFY_TO.split(",").map(s => s.trim()), subject: mail.subject, html: mail.html, text: mail.text, reply_to: q.email }) });
+  if (!r.ok) throw new Error("resend failed " + r.status);
+  if (env.CUSTOMER_FROM) {
+    try { const c = buildWeddingCustomerEmail(q);
+      await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: env.CUSTOMER_FROM, to: [q.email], subject: c.subject, html: c.html, text: c.text, reply_to: env.NOTIFY_TO.split(",")[0].trim() }) });
+    } catch (e) { console.log("wedding customer email error", String(e)); }
+  }
+}
+
 /* ---------- HTTP ---------- */
 function cors(env, req) {
   const allowed = (env.ALLOWED_ORIGINS || "https://maketheirdaybouquets.com,https://www.maketheirdaybouquets.com,https://stevenhinkel11.github.io").split(",").map(s => s.trim());
@@ -893,6 +963,12 @@ export default {
       const sub = Number(b.subtotal) || 0, off = sub > 0 ? couponDiscount(c.def, sub) : c.def.amountOff;
       if (sub > 0 && off <= 0) return json({ valid: false, message: "Add a little more to your cart to use this coupon." }, 200, h);
       return json({ valid: true, code: c.code, label: c.def.label, amountOff: off }, 200, h);
+    }
+    if (req.method === "POST" && path === "/wedding-inquiry") {
+      let b; try { b = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
+      const v = validateWeddingInquiry(b); if (v.error) return json({ error: v.error }, 400, h);
+      try { await sendWeddingInquiry(env, v.inquiry); return json({ ok: true }, 200, h); }
+      catch (e) { console.log("wedding inquiry failed", String(e)); return json({ error: "We couldn't send that right now. Please try again, or email us directly." }, 502, h); }
     }
     if (req.method === "POST" && path === "/subscription-checkout") {
       let b; try { b = await req.json(); } catch (_) { return json({ error: "Invalid request." }, 400, h); }
