@@ -24,17 +24,7 @@
   main.pdp{max-width:1200px;padding-top:clamp(28px,4vw,56px)}
   .crumbs{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:22px}
   .crumbs a{text-decoration:none}.crumbs a:hover{color:var(--marigold-dk)}
-  .pdp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
-  @media(max-width:860px){.pdp-grid{grid-template-columns:1fr}}
-  /* gallery */
-  .gallery{position:sticky;top:20px}
-  @media(max-width:860px){.gallery{position:static}}
-  .gallery .main{aspect-ratio:4/5;overflow:hidden;background:var(--paper);border-radius:4px}
-  .gallery .main img{transition:opacity .3s}
-  .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
-  .thumbs button{padding:0;border:2px solid transparent;border-radius:4px;overflow:hidden;aspect-ratio:1;cursor:pointer;background:var(--paper)}
-  .thumbs button[aria-pressed=true]{border-color:var(--marigold)}
-  .photo-note{font-size:13px;color:var(--muted);margin-top:10px}
+  .pdp-grid{max-width:640px;margin:0 auto}
   /* buy box */
   .buy h1{font-size:clamp(38px,5vw,58px);margin-bottom:6px}
   .tagline{font:italic 400 clamp(20px,2.2vw,25px)/1.25 var(--serif);color:var(--marigold-dk);margin-bottom:16px}
@@ -109,12 +99,6 @@
   <div class="crumbs"><a href="./">Home</a> / Subscriptions</div>
 
   <div class="pdp-grid">
-    <div class="gallery">
-      <div class="main"><img id="main-img" src="assets/img/800/spanish-sunset.jpg" alt=""></div>
-      <div class="thumbs" id="thumbs"></div>
-      <p class="photo-note">Photos show past arrangements. Your flowers will be fresh, seasonal and different every delivery.</p>
-    </div>
-
     <div class="buy">
       <h1>Flower Subscription</h1>
       <p class="tagline">A little beauty to look forward to, again and again.</p>
@@ -234,7 +218,7 @@
   <iframe id="pay-frame" title="Square secure checkout" allow="payment"></iframe>
 </dialog>
 
-<script src="js/shop.js?v=45"></script>
+<script src="js/shop.js?v=46"></script>
 <script>
   const { SUB_API, SUB_SIZES, SUB_FREQ, SUB_RULES, subscriptionDates, addDays, ZIPS, RULES, earliestDate, latestDate, money, ptNow } = MTD;
   const $ = id => document.getElementById(id);
@@ -247,23 +231,13 @@
   const freq = () => SUB_FREQ.find(f => f.id === freqId);
   const prettyDate = ymd => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(ymd + 'T12:00:00Z'));
 
-  // ---- gallery ----
-  function showPhoto(id) {
-    const s = SUB_SIZES.find(x => x.id === id);
-    const img = $('main-img'); img.src = s.image800; img.alt = s.alt;
-    document.querySelectorAll('#thumbs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false'));
-  }
-  $('thumbs').innerHTML = SUB_SIZES.map(s => `<button type="button" data-id="${s.id}" aria-label="Show ${s.name}" aria-pressed="false"><img src="${s.image800}" alt="" loading="lazy"></button>`).join('');
-  $('thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chooseSize(b.dataset.id); });
-
   // ---- options ----
   $('sizes').innerHTML = SUB_SIZES.map(s => `<label class="opt${s.id === 'the-luxe' ? ' badge' : ''}"><input type="radio" name="size" value="${s.id}"><span><span class="nm">${s.name}</span><span class="bl" style="display:block">${s.blurb}</span></span><span class="pr">${money(s.price)}<small>per delivery</small></span></label>`).join('');
   $('freqs').innerHTML = SUB_FREQ.map(f => `<label class="opt"><input type="radio" name="freq" value="${f.id}">${f.label}</label>`).join('');
-  function chooseSize(id) { sizeId = id; document.querySelector(`input[name=size][value="${id}"]`).checked = true; showPhoto(id); render(); }
+  function chooseSize(id) { sizeId = id; document.querySelector(`input[name=size][value="${id}"]`).checked = true; render(); }
   document.querySelector(`input[name=size][value="${sizeId}"]`).checked = true;
   document.querySelector(`input[name=freq][value="${freqId}"]`).checked = true;
-  showPhoto(sizeId);
-  $('sizes').addEventListener('change', e => { if (e.target.name === 'size') chooseSize(e.target.value); });
+    $('sizes').addEventListener('change', e => { if (e.target.name === 'size') chooseSize(e.target.value); });
   $('freqs').addEventListener('change', e => { if (e.target.name === 'freq') { freqId = e.target.value; render(); } });
   // ---- who ----
   const isGift = () => document.querySelector('input[name=who]:checked').value === 'gift';
