@@ -287,7 +287,7 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
 { const b = subBase(); b.balloonOccasion = 'Birthday'; b.addons = ['chocolates', { id: 'balloons-double', dates: ['2026-11-21', '2026-12-05'] }, 'chocolates']; calls.length = 0; await createSubscriptionPaymentLink(env, validateSubscriptionOrder(b, before).order);
   const o = calls.find(c => c.url.includes('payment-links')).body.order;
   t('subscription line is price x deliveries', o.line_items[0].base_price_money.amount === 7500 && o.line_items[0].quantity === '4');
-  t('each add-on is its own line, no duplicates; a plain id means every delivery', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5000 && /every delivery/.test(o.line_items[1].name));
+  t('each add-on is its own line, no duplicates; a plain id means every delivery', o.line_items.length === 3 && o.line_items[1].quantity === '4' && o.line_items[1].base_price_money.amount === 5500 && /every delivery/.test(o.line_items[1].name));
   t('an add-on on chosen deliveries is charged only for those', o.line_items[2].quantity === '2' && o.line_items[2].base_price_money.amount === 1600 && /Nov 21, Dec 5/.test(o.line_items[2].name));
   t('subscription metadata has at most 10 keys and the buyer email', Object.keys(o.metadata).length <= 10 && o.metadata.buyer_email === 'sam@example.com' && /4 deliveries/.test(o.metadata.sub_plan));
   t('subscription has order-level tax', o.taxes[0].scope === 'ORDER'); }
@@ -308,13 +308,13 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
   const none = buildSubscriptionCustomerEmail({ ...ord, metadata: { ...ord.metadata, gift_cert: '' } }, null); t('no certificate when none was requested', !/Gift Certificate/.test(none.html)); }
 
 // ---- Extras (chocolates, balloons) on regular orders ----
-{ const b = base('2026-11-14'); b.addons = ['chocolates']; const r = validateOrder(b, before); t('regular order accepts chocolates', !r.error && r.order.addons.length === 1 && r.order.addons[0].unit === 5000); }
+{ const b = base('2026-11-14'); b.addons = ['chocolates']; const r = validateOrder(b, before); t('regular order accepts chocolates', !r.error && r.order.addons.length === 1 && r.order.addons[0].unit === 5500); }
 { const b = base('2026-11-14'); b.addons = ['balloons-joy']; t('balloons need an occasion on regular orders', /occasion/.test(validateOrder(b, before).error)); }
 { const b = base('2026-11-14'); b.addons = ['balloons-joy', 'balloons-double']; b.balloonOccasion = 'Birthday'; t('only one balloon option on regular orders', /one balloon/.test(validateOrder(b, before).error)); }
 { const b = base('2026-11-14'); b.addons = ['hacked']; t('unknown extra refused', !!validateOrder(b, before).error); }
 { const b = base('2026-11-14'); b.addons = ['chocolates', 'balloons-celebrate']; b.balloonOccasion = 'Graduation'; calls.length = 0; await createPaymentLink(env, validateOrder(b, before).order);
   const o = calls.find(c => c.url.includes('payment-links')).body.order;
-  t('extras are their own lines, once each, with the occasion', o.line_items.length === 3 && o.line_items[1].base_price_money.amount === 5000 && o.line_items[2].base_price_money.amount === 2300 && /Occasion: Graduation/.test(o.line_items[2].name) && o.line_items[2].quantity === '1');
+  t('extras are their own lines, once each, with the occasion', o.line_items.length === 3 && o.line_items[1].base_price_money.amount === 5500 && o.line_items[2].base_price_money.amount === 2300 && /Occasion: Graduation/.test(o.line_items[2].name) && o.line_items[2].quantity === '1');
   t('order with extras still has sales tax', !!o.taxes && o.taxes[0].scope === 'ORDER'); }
 { const b = base('2026-11-14'); const r = validateOrder(b, before); t('no extras by default', r.order.addons.length === 0); }
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');

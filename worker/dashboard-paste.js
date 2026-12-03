@@ -362,7 +362,7 @@ const SUB_SIZES = {
   "the-luxe":    { label: "The Luxe",    price: 20000, vase: true }
 };
 const SUB_ADDONS = {   // per delivery
-  "chocolates": { label: "Donnelly's Chocolates (12 piece box)", price: 5000 },
+  "chocolates": { label: "Donnelly's Chocolates (12 piece box)", price: 5500 },
   "balloons-joy":       { label: "A Little Extra Joy (one occasion-themed balloon)", price: 900,  group: "balloons" },
   "balloons-double":    { label: "Double the Fun (two foil balloons)",               price: 1600, group: "balloons" },
   "balloons-celebrate": { label: "Let's Celebrate! (three coordinating foil balloons)", price: 2300, group: "balloons" }
