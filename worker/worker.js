@@ -877,15 +877,14 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
 export const WEDDING_MENU = [
   { cat: "Wedding Party", items: [
     { id: "bridal-bouquet", name: "Bridal Bouquet", price: 15000 }, { id: "bridesmaid-bouquet", name: "Bridesmaid Bouquet", price: 7000 },
-    { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 }, { id: "boutonniere", name: "Boutonniere", price: 1500 },
-    { id: "corsage", name: "Corsage", price: 2500 }, { id: "flower-crown", name: "Flower Crown", price: 6500 },
+    { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 }, { id: "boutonniere", name: "Boutonniere", price: 3500 },
+    { id: "corsage", name: "Corsage", price: 4500 }, { id: "flower-crown", name: "Flower Crown", price: 6500 },
     { id: "flower-girl", name: "Flower Girl Petals or Mini Bouquet", price: 3500 } ] },
   { cat: "Ceremony", items: [
     { id: "arch-piece", name: "Arch Arrangement", price: 15000 }, { id: "aisle-arrangement", name: "Aisle Arrangement", price: 12500 },
     { id: "ceremony-urn", name: "Ceremony Urn", price: 12500 }, { id: "welcome-sign", name: "Welcome Sign Flowers", price: 9500 } ] },
   { cat: "Reception", items: [
-    { id: "bud-vase", name: "Bud Vase", price: 1200 }, { id: "centerpiece-small", name: "Small Centerpiece", price: 4000 },
-    { id: "centerpiece-large", name: "Large Centerpiece", price: 9000 }, { id: "table-garland", name: "Greenery Table Runner", price: 3500 },
+    { id: "bud-vase", name: "Bud Vase", price: 1200 }, { id: "centerpiece", name: "Centerpiece", price: 12500 }, { id: "table-garland", name: "Greenery Table Runner", price: 3500 },
     { id: "cake-flowers", name: "Cake Flowers", price: 6500 } ] }
 ];
 export function validateWeddingInquiry(b) {
