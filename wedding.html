@@ -23,8 +23,9 @@
   main.wed{max-width:1100px;margin:0 auto;padding:clamp(28px,4vw,56px) var(--gutter) 80px}
   .wed h1{font-size:clamp(38px,5vw,58px);margin-bottom:8px}
   .wed .lede{max-width:640px;color:#4a4740;margin-bottom:34px}
-  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.6vw,18px);margin-bottom:44px}
-  .trio figure{aspect-ratio:4/5;overflow:hidden;border-radius:6px;background:var(--paper)}
+  .trio{display:flex;gap:clamp(8px,1.6vw,18px);margin-bottom:44px}
+  .trio figure{min-width:0;overflow:hidden;border-radius:6px;background:var(--paper)}
+  .trio img{width:100%;height:100%;object-fit:cover}
   .wgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:48px;align-items:start}
   @media(max-width:860px){.wgrid{grid-template-columns:1fr;gap:32px}}
   .cat h2{font:italic 500 clamp(26px,3vw,34px)/1.1 var(--serif);margin:34px 0 4px}
@@ -69,9 +70,9 @@
   <p class="lede">Build your wedding flowers one piece at a time. Choose what you need and see your estimated total as you go, then send it to us as an inquiry. Nothing is charged online. Customer pickup is free.</p>
 
   <div class="trio">
-    <figure><img src="assets/img/800/events-boxes.jpg" alt="Flower boxes arranged for a wedding" width="800" loading="eager"></figure>
-    <figure><img src="assets/img/events-urn-left.jpg" alt="Ceremony urn arrangement of fresh flowers" loading="eager"></figure>
-    <figure><img src="assets/img/800/events-bud-vases.jpg" alt="Bud vases of fresh flowers on a table" width="800" loading="eager"></figure>
+    <figure style="flex:0.75 1 0;aspect-ratio:3/4"><img src="assets/img/800/events-boxes.jpg" alt="Flower boxes arranged for a wedding" width="800" loading="eager"></figure>
+    <figure style="flex:0.515 1 0;aspect-ratio:525/1020"><img src="assets/img/events-urn-left.jpg" alt="Ceremony urn arrangement of fresh flowers" loading="eager"></figure>
+    <figure style="flex:1.5 1 0;aspect-ratio:3/2"><img src="assets/img/800/events-bud-vases.jpg" alt="Bud vases of fresh flowers on a table" width="800" loading="eager"></figure>
   </div>
 
   <div class="wgrid">
