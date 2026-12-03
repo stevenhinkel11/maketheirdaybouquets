@@ -320,13 +320,13 @@ t('same first and last date is one delivery', subscriptionDates('2026-11-14', '2
 out(fail ? ('FAILED: ' + fail) : 'ALL PASSED');
 if (fail && typeof process !== 'undefined') process.exit(1)
 // ---- wedding a la carte inquiry ----
-const wb = () => ({ items: [{ id: 'bridal-bouquet', qty: 1 }, { id: 'boutonniere', qty: 4 }], name: 'Pat', email: 'pat@example.com', phone: '', date: '2027-06-12', venue: 'Henry Cowell', notes: 'Peach & sage' });
-{ const r = validateWeddingInquiry(wb()); t('wedding inquiry totals from the server price list', !r.error && r.inquiry.total === 15000 + 4 * 3500); }
+const wb = () => ({ items: [{ id: 'signature-bridal-bouquet', qty: 1 }, { id: 'standard-boutonniere', qty: 4 }], name: 'Pat', email: 'pat@example.com', phone: '', date: '2027-06-12', venue: 'Henry Cowell', notes: 'Peach & sage' });
+{ const r = validateWeddingInquiry(wb()); t('wedding inquiry totals from the server price list', !r.error && r.inquiry.total === 19500 + 4 * 2500); }
 { const b = wb(); b.items.push({ id: 'nope', qty: 1 }); t('wedding inquiry rejects unknown items', !!validateWeddingInquiry(b).error); }
 { const b = wb(); b.items = []; t('wedding inquiry needs an item', !!validateWeddingInquiry(b).error); }
 { const b = wb(); b.items[0].qty = 0; t('wedding inquiry rejects bad quantity', !!validateWeddingInquiry(b).error); }
 { const b = wb(); b.email = 'nope'; t('wedding inquiry needs a valid email', !!validateWeddingInquiry(b).error); }
 { const b = wb(); b.website = 'spam'; t('wedding inquiry honeypot rejected', !!validateWeddingInquiry(b).error); }
-{ const b = wb(); b.notes = '<script>x</script>'; const m = buildWeddingEmail(validateWeddingInquiry(b).inquiry); t('wedding email escapes notes and shows total', !/<script>/.test(m.html) && /\$290\.00/.test(m.html) && /Henry Cowell/.test(m.text)); }
+{ const b = wb(); b.notes = '<script>x</script>'; const m = buildWeddingEmail(validateWeddingInquiry(b).inquiry); t('wedding email escapes notes and shows total', !/<script>/.test(m.html) && /\$295\.00/.test(m.html) && /Henry Cowell/.test(m.text)); }
 
 ;

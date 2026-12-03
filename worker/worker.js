@@ -875,17 +875,60 @@ ${tax ? `<tr><td style="padding:5px 0;color:#7a7468">Tax</td><td style="padding:
 /* ---------- Wedding a la carte inquiries ---------- */
 // Same list and prices as wedding.html. Prices are an estimate; the Worker recomputes the total from this list.
 export const WEDDING_MENU = [
-  { cat: "Wedding Party", items: [
-    { id: "bridal-bouquet", name: "Bridal Bouquet", price: 15000 }, { id: "bridesmaid-bouquet", name: "Bridesmaid Bouquet", price: 7000 },
-    { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 }, { id: "boutonniere", name: "Boutonniere", price: 3500 },
-    { id: "corsage", name: "Corsage", price: 4500 }, { id: "flower-crown", name: "Flower Crown", price: 6500 },
-    { id: "flower-girl", name: "Flower Girl Petals or Mini Bouquet", price: 3500 } ] },
-  { cat: "Ceremony", items: [
-    { id: "arch-piece", name: "Arch Arrangement", price: 15000 }, { id: "aisle-arrangement", name: "Aisle Arrangement", price: 12500 },
-    { id: "ceremony-urn", name: "Ceremony Urn", price: 12500 }, { id: "welcome-sign", name: "Welcome Sign Flowers", price: 9500 } ] },
-  { cat: "Reception", items: [
-    { id: "bud-vase", name: "Bud Vase", price: 1200 }, { id: "centerpiece", name: "Centerpiece", price: 12500 }, { id: "table-garland", name: "Greenery Table Runner", price: 3500 },
-    { id: "cake-flowers", name: "Cake Flowers", price: 6500 } ] }
+  { cat: "Bridal Bouquets & Personal Flowers", items: [
+    { id: "petite-bridal-bouquet", name: "Petite Bridal Bouquet", price: 14500 },
+    { id: "signature-bridal-bouquet", name: "Signature Bridal Bouquet", price: 19500 },
+    { id: "deluxe-bridal-bouquet", name: "Deluxe Bridal Bouquet", price: 25000 },
+    { id: "cascading-bridal-bouquet", name: "Cascading Bridal Bouquet", price: 28500 },
+    { id: "bridesmaid-bouquet", name: "Bridesmaid Bouquet", price: 9500 },
+    { id: "petite-bridesmaid-bouquet", name: "Petite Bridesmaid Bouquet", price: 7500 },
+    { id: "maid-of-honor-bouquet", name: "Maid of Honor Bouquet", price: 11500 },
+    { id: "toss-bouquet", name: "Toss Bouquet", price: 4500 },
+    { id: "flower-girl-bouquet", name: "Flower Girl Bouquet", price: 4500 },
+    { id: "flower-girl-basket-with-flowers", name: "Flower Girl Basket with Flowers", price: 5500 },
+    { id: "flower-girl-petals", name: "Flower Girl Petals", price: 2000 },
+    { id: "standard-boutonniere", name: "Standard Boutonniere", price: 2500 },
+    { id: "pocket-boutonniere", name: "Pocket Boutonniere", price: 3500 },
+    { id: "pin-on-corsage", name: "Pin-On Corsage", price: 3500 },
+    { id: "wrist-corsage", name: "Wrist Corsage", price: 4500 },
+    { id: "flower-crown", name: "Flower Crown", price: 6500 },
+    { id: "floral-hair-comb", name: "Floral Hair Comb", price: 3000 },
+    { id: "floral-hairpins", name: "Floral Hairpins", price: 1500 },
+    { id: "floral-jewelry", name: "Floral Jewelry", price: 4500 } ] },
+  { cat: "Reception Flowers & Centerpieces", items: [
+    { id: "individual-bud-vase", name: "Individual Bud Vase", price: 2000 },
+    { id: "bud-vase-trio", name: "Bud Vase Trio", price: 5500 },
+    { id: "petite-centerpiece", name: "Petite Centerpiece", price: 6500 },
+    { id: "signature-centerpiece", name: "Signature Centerpiece", price: 12500 },
+    { id: "deluxe-centerpiece", name: "Deluxe Centerpiece", price: 17500 },
+    { id: "elevated-centerpiece", name: "Elevated Centerpiece", price: 25000 },
+    { id: "sweetheart-table-arrangement", name: "Sweetheart Table Arrangement", price: 17500 },
+    { id: "long-and-low-table-arrangement", name: "Long and Low Table Arrangement", price: 19500 },
+    { id: "welcome-table-arrangement", name: "Welcome Table Arrangement", price: 9500 },
+    { id: "guest-book-table-arrangement", name: "Guest Book Table Arrangement", price: 8500 },
+    { id: "bar-arrangement", name: "Bar Arrangement", price: 13500 },
+    { id: "buffet-arrangement", name: "Buffet Arrangement", price: 17500 },
+    { id: "cake-flowers-loose-stems", name: "Cake Flowers (Loose Stems)", price: 3500 },
+    { id: "cake-table-arrangement", name: "Cake Table Arrangement", price: 8500 },
+    { id: "greenery-garland", name: "Greenery Garland", price: 2000, unit: "per foot" },
+    { id: "greenery-garland-with-floral-accents", name: "Greenery Garland with Floral Accents", price: 3500, unit: "per foot" },
+    { id: "flower-heavy-garland", name: "Flower-Heavy Garland", price: 6500, unit: "per foot" } ] },
+  { cat: "Ceremony Flowers", items: [
+    { id: "aisle-chair-or-pew-flowers", name: "Aisle Chair or Pew Flowers", price: 3500, unit: "each" },
+    { id: "ground-meadow-arrangement", name: "Ground Meadow Arrangement", price: 12500, unit: "each" },
+    { id: "ceremony-urn-arrangement", name: "Ceremony Urn Arrangement", price: 25000, unit: "each" },
+    { id: "single-arch-floral-accent", name: "Single Arch Floral Accent", price: 22500 },
+    { id: "two-piece-arch-design", name: "Two-Piece Arch Design", price: 45000 },
+    { id: "large-partial-floral-arch", name: "Large Partial Floral Arch", price: 75000 },
+    { id: "full-floral-arch", name: "Full Floral Arch", price: 150000 } ] },
+  { cat: "Delivery & Additional Services", items: [
+    { id: "small-local-wedding-delivery", name: "Small Local Wedding Delivery", price: 5000 },
+    { id: "large-wedding-delivery", name: "Large Wedding Delivery", price: 10000, unit: "$100–$150, based on size and distance" },
+    { id: "reception-setup", name: "Reception Setup", price: 15000 },
+    { id: "ceremony-installation", name: "Ceremony Installation", price: 15000 },
+    { id: "ceremony-to-reception-floral-repurposing", name: "Ceremony-to-Reception Floral Repurposing", price: 10000 },
+    { id: "breakdown-and-collection", name: "Breakdown and Collection", price: 15000 },
+    { id: "additional-on-site-labor", name: "Additional On-Site Labor", price: 6000, unit: "per person, per hour" } ] }
 ];
 export function validateWeddingInquiry(b) {
   if (!b || typeof b !== "object") return { error: "Invalid request." };
@@ -897,7 +940,7 @@ export function validateWeddingInquiry(b) {
     if (!def) return { error: "One of those items isn't on our menu." };
     if (!Number.isInteger(q) || q < 1 || q > 99) return { error: "Please check the quantities." };
     if (seen[def.id]) return { error: "Please check the quantities." };
-    seen[def.id] = 1; items.push({ name: def.name, qty: q, unit: def.price, total: def.price * q });
+    seen[def.id] = 1; items.push({ name: def.name + (def.unit && def.unit !== "each" ? " (" + def.unit + ")" : ""), qty: q, unit: def.price, total: def.price * q });
   }
   if (!items.length) return { error: "Please add at least one item." };
   const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -913,7 +956,7 @@ export function buildWeddingEmail(q) {
   const html = `<div style="font-family:Georgia,serif;color:#2b2a26;max-width:560px"><h2 style="font-weight:500">Wedding inquiry from ${esc(q.name)}</h2>
 <table style="margin-bottom:14px">${info("Email", q.email)}${info("Phone", q.phone)}${info("Wedding date", q.date)}${info("Venue", q.venue)}${info("Notes", q.notes)}</table>
 <table style="width:100%;border-top:1px solid #ddd;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Estimated total</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(q.total)}</b></td></tr></table>
-<p style="color:#7a7468;font-size:13px">Estimate only; delivery, setup and tax are not included. Reply to this email to reach ${esc(q.name)}.</p></div>`;
+<p style="color:#7a7468;font-size:13px">All prices are starting prices; delivery, setup and tax are quoted separately. Full-service weddings have a $1,500 floral minimum; there is no minimum for pickup-only orders. Reply to this email to reach ${esc(q.name)}.</p></div>`;
   const text = ["Wedding inquiry from " + q.name, "Email: " + q.email, q.phone && "Phone: " + q.phone, "Wedding date: " + q.date, q.venue && "Venue: " + q.venue, q.notes && "Notes: " + q.notes, "",
     ...q.items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), "Estimated total: " + usd(q.total)].filter(l => l).join("\n");
   return { subject: "Wedding inquiry: " + q.name + " (" + q.date + ")", html, text };
@@ -923,7 +966,7 @@ export function buildWeddingCustomerEmail(q) {
   const html = `<div style="font-family:Georgia,serif;color:#2b2a26;max-width:560px"><h2 style="font-weight:500">Thank you, ${esc(q.name)}!</h2>
 <p>We received your wedding flower inquiry for ${esc(q.date)} and will be in touch soon with a personal quote.</p>
 <table style="width:100%;border-top:1px solid #ddd;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Estimated total</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(q.total)}</b></td></tr></table>
-<p style="color:#7a7468;font-size:13px">This is an estimate only. Final pricing depends on your flowers, colors and design, and delivery, setup and tax are quoted separately.</p><p>With love,<br>Make Their Day Bouquets</p></div>`;
+<p style="color:#7a7468;font-size:13px">All prices are starting prices. Final pricing depends on flower selection, seasonal availability, arrangement size and design complexity. Delivery, setup, installation, rentals and breakdown are quoted separately. Full-service weddings have a $1,500 floral minimum; there is no minimum for pickup-only a la carte orders.</p><p>With love,<br>Make Their Day Bouquets</p></div>`;
   const text = ["Thank you, " + q.name + "!", "We received your wedding flower inquiry for " + q.date + " and will be in touch soon with a personal quote.", "", ...q.items.map(i => i.name + " x " + i.qty + "  " + usd(i.total)), "Estimated total: " + usd(q.total), "", "This is an estimate only. Delivery, setup and tax are quoted separately.", "", "With love,", "Make Their Day Bouquets"].join("\n");
   return { subject: "We received your wedding flower inquiry", html, text };
 }
