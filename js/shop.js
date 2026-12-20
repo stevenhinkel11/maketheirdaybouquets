@@ -7,7 +7,7 @@
   const PRODUCTS = [
     {
       id: "christmas-truck", name: "Christmas Bounty", price: 15000,
-      description: "Holiday arrangement in a keepsake-style truck tin.", image: "assets/img/xmas-truck.jpg", image800: "assets/img/800/xmas-truck.jpg", alt: "Red roses, red and white tulips, white mums and pine in a white tin with a red truck carrying a Christmas tree"
+      description: "Holiday arrangement in a keepsake-style truck tin.", image: "assets/img/xmas-truck-2.jpg", image800: "assets/img/800/xmas-truck-2.jpg", alt: "Red roses, red and white tulips, white mums and pine in a white tin with a red truck carrying a Christmas tree"
     },
     {
       id: "christmas-tree", name: "Christmas Tree Centerpiece", price: 12500,
