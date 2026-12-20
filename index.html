@@ -228,6 +228,13 @@
   .xmas{max-width:760px;margin:clamp(40px,6vw,90px) auto 0;padding:0 var(--gutter)}
   .xmas-gift{background:#fbf8f2;border:1.5px solid var(--marigold);border-radius:8px;padding:clamp(28px,4vw,44px) clamp(20px,3vw,36px);text-align:center}
   .xmas-gift h2{font:italic 400 clamp(30px,4.2vw,50px)/1.12 var(--serif);margin-bottom:22px}
+  .holiday{max-width:1200px;margin:0 auto;padding:clamp(48px,6vw,90px) var(--gutter) 0;text-align:center;scroll-margin-top:30px}
+  .holiday h2{font:italic 400 clamp(36px,4.6vw,56px)/1.05 var(--serif);margin-bottom:clamp(22px,3vw,36px)}
+  .holiday figure{margin:0;overflow:hidden;background:var(--paper);text-align:left}
+  .holiday .lead{max-width:760px;margin:0 auto}
+  .holiday .row{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,28px);margin-top:clamp(36px,5vw,64px)}
+  .holiday .row figure{aspect-ratio:3/4}
+  @media(max-width:720px){.holiday .row{grid-template-columns:1fr;max-width:460px;margin-left:auto;margin-right:auto}}
   </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -246,6 +253,36 @@
   <div class="hero-copy">
     <h1>Make Their<br>Day</h1>
     <p>Custom arrangements for all occasions<br>Local delivery available</p>
+  </div>
+</section>
+
+<section class="holiday" id="christmas-flowers">
+  <h2 class="rv">Christmas Flowers</h2>
+  <div class="cell lead rv">
+    <figure><img src="assets/img/xmas-truck.jpg" srcset="assets/img/800/xmas-truck.jpg 800w, assets/img/xmas-truck.jpg 1600w" sizes="(max-width:800px) 92vw, 760px" loading="lazy" alt="Red roses, red and white tulips, white mums and pine in a white tin with a red truck carrying a Christmas tree"></figure>
+    <div class="pname">Wonderful Time</div>
+    <div class="pprice">$150*</div>
+    <button type="button" class="btn solid small" data-add="christmas-truck">Order Now</button>
+  </div>
+  <div class="row">
+  <div class="cell rv">
+    <figure><img src="assets/img/xmas-tree.jpg" srcset="assets/img/800/xmas-tree.jpg 800w, assets/img/xmas-tree.jpg 1392w" sizes="(max-width:720px) 92vw, 33vw" loading="lazy" alt="Tabletop Christmas tree of fresh evergreens with red roses, red and white tulips and red berries"></figure>
+    <div class="pname">Evergreen Tree</div>
+    <div class="pprice">$125*</div>
+    <button type="button" class="btn solid small" data-add="christmas-tree">Order Now</button>
+  </div>
+  <div class="cell rv">
+    <figure><img src="assets/img/xmas-candy-cane.jpg" srcset="assets/img/800/xmas-candy-cane.jpg 800w, assets/img/xmas-candy-cane.jpg 1086w" sizes="(max-width:720px) 92vw, 33vw" loading="lazy" alt="Red roses, burgundy leucadendron, a succulent and berries in a container wrapped in candy canes"></figure>
+    <div class="pname">Candy Cane Cheer</div>
+    <div class="pprice">$125*</div>
+    <button type="button" class="btn solid small" data-add="christmas-candy-cane">Order Now</button>
+  </div>
+  <div class="cell rv">
+    <figure><img src="assets/img/xmas-scarlet.jpg" srcset="assets/img/800/xmas-scarlet.jpg 800w, assets/img/xmas-scarlet.jpg 1086w" sizes="(max-width:720px) 92vw, 33vw" loading="lazy" alt="Red roses and anemone with a succulent, thistle, berries and eucalyptus in a cream vase"></figure>
+    <div class="pname">Scarlet Holiday</div>
+    <div class="pprice">$125*</div>
+    <button type="button" class="btn solid small" data-add="christmas-scarlet">Order Now</button>
+  </div>
   </div>
 </section>
 
@@ -382,7 +419,7 @@
   <div class="ft" id="mtd-ft"></div>
 </aside>
 
-<script src="js/shop.js?v=34"></script>
+<script src="js/shop.js?v=48"></script>
 <script>
   document.getElementById('yr').textContent=new Date().getFullYear();
   // Photo numbers: add ?numbers to the address to show a number on every photo
