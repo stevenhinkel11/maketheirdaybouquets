@@ -6,19 +6,19 @@
 
   const PRODUCTS = [
     {
-      id: "christmas-truck", name: "Wonderful Time", price: 15000,
+      id: "christmas-truck", name: "Christmas Bounty", price: 15000,
       description: "Holiday arrangement in a keepsake-style truck tin.", image: "assets/img/xmas-truck.jpg", image800: "assets/img/800/xmas-truck.jpg", alt: "Red roses, red and white tulips, white mums and pine in a white tin with a red truck carrying a Christmas tree"
     },
     {
-      id: "christmas-tree", name: "Evergreen Tree", price: 12500,
+      id: "christmas-tree", name: "Christmas Tree Centerpiece", price: 12500,
       description: "A tabletop tree of fresh greens and blooms.", image: "assets/img/xmas-tree.jpg", image800: "assets/img/800/xmas-tree.jpg", alt: "Tabletop Christmas tree of fresh evergreens with red roses, red and white tulips and red berries"
     },
     {
-      id: "christmas-candy-cane", name: "Candy Cane Cheer", price: 12500,
+      id: "christmas-candy-cane", name: "Candy Cane Centerpiece", price: 12500,
       description: "Arranged in a candy cane wrapped container.", image: "assets/img/xmas-candy-cane.jpg", image800: "assets/img/800/xmas-candy-cane.jpg", alt: "Red roses, burgundy leucadendron, a succulent and berries in a container wrapped in candy canes"
     },
     {
-      id: "christmas-scarlet", name: "Scarlet Holiday", price: 12500,
+      id: "christmas-scarlet", name: "Artful Christmas", price: 12500,
       description: "Exact flowers vary by season.", image: "assets/img/xmas-scarlet.jpg", image800: "assets/img/800/xmas-scarlet.jpg", alt: "Red roses and anemone with a succulent, thistle, berries and eucalyptus in a cream vase"
     },
     {

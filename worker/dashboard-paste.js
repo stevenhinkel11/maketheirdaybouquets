@@ -10,10 +10,10 @@
  */
 
 const PRODUCTS = {
-  "christmas-truck": { name: "Wonderful Time", price: 15000 },
-  "christmas-tree": { name: "Evergreen Tree", price: 12500 },
-  "christmas-candy-cane": { name: "Candy Cane Cheer", price: 12500 },
-  "christmas-scarlet": { name: "Scarlet Holiday", price: 12500 },
+  "christmas-truck": { name: "Christmas Bounty", price: 15000 },
+  "christmas-tree": { name: "Christmas Tree Centerpiece", price: 12500 },
+  "christmas-candy-cane": { name: "Candy Cane Centerpiece", price: 12500 },
+  "christmas-scarlet": { name: "Artful Christmas", price: 12500 },
   // Prices in cents. Products live on the website; you do NOT need to create them in Square.
   // Optional: add  squareName: "Item name in Square"  to use an existing Square catalog item instead.
   "petite-bouquet":       { name: "Petite Bouquet",       price: 5500 },
